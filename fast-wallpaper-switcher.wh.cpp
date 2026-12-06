@@ -1,14 +1,14 @@
 // ==WindhawkMod==
 // @id              fast-wallpaper-switcher
 // @name            Fast Wallpaper Switcher
-// @description     Browse your wallpapers in an animated carousel and switch with 12 stunning transitions like Ink, Burn, Freeze and Dust. Hotkeys and per-wallpaper subject cutouts.
+// @description     Browse your pictures, videos, Wallpaper Engine and Wallhaven wallpapers in an animated picker and switch with 12 transitions like Ink, Burn, Freeze and Dust. Hotkeys and per-wallpaper subject cutouts.
 // @homepage        https://github.com/sarthakaksh/windhawk-wallpaper-adaptive-widgets
-// @version         1.1.1
+// @version         1.2.1
 // @author          sarthakaksh
 // @github          https://github.com/sarthakaksh
 // @include         windhawk.exe
 // @license         GPL-3.0
-// @compilerOptions -ld2d1 -ldwrite -lwindowscodecs -lole32 -lshell32 -lshlwapi -ldwmapi -lgdi32 -luser32 -luuid -loleaut32 -lmfplat -lmfreadwrite -lmfuuid -ladvapi32
+// @compilerOptions -ld2d1 -ldwrite -lwindowscodecs -lole32 -lshell32 -lshlwapi -ldwmapi -lgdi32 -luser32 -luuid -loleaut32 -lmfplat -lmfreadwrite -lmfuuid -ladvapi32 -lwinhttp -ld3d11 -ldxgi
 // ==/WindhawkMod==
 
 // ==WindhawkModReadme==
@@ -17,7 +17,8 @@
 
 A fast, good-looking wallpaper picker for Windows. Press a hotkey, browse your
 wallpapers in a carousel, and switch with an animated transition: Ink, Burn,
-Freeze, Dust, Glitch, Hyperspace and more.
+Freeze, Dust, Glitch, Hyperspace and more. It works with pictures, video
+wallpapers, Wallpaper Engine and Wallhaven.
 
 > ⭐ **Like it? Star the project on GitHub:**
 > **https://github.com/sarthakaksh/windhawk-wallpaper-adaptive-widgets**
@@ -43,7 +44,6 @@ Freeze, Dust, Glitch, Hyperspace and more.
 | **Whip** ![Whip](https://raw.githubusercontent.com/sarthakaksh/windhawk-wallpaper-adaptive-widgets/main/previews/transitions/07_whip.webp) | **Glitch** ![Glitch](https://raw.githubusercontent.com/sarthakaksh/windhawk-wallpaper-adaptive-widgets/main/previews/transitions/08_glitch.webp) | **Hyperspace** ![Hyperspace](https://raw.githubusercontent.com/sarthakaksh/windhawk-wallpaper-adaptive-widgets/main/previews/transitions/09_hyperspace.webp) |
 | **Burn** ![Burn](https://raw.githubusercontent.com/sarthakaksh/windhawk-wallpaper-adaptive-widgets/main/previews/transitions/10_burn.webp) | **Freeze** ![Freeze](https://raw.githubusercontent.com/sarthakaksh/windhawk-wallpaper-adaptive-widgets/main/previews/transitions/11_freeze.webp) | **Dust** ![Dust](https://raw.githubusercontent.com/sarthakaksh/windhawk-wallpaper-adaptive-widgets/main/previews/transitions/12_dust.webp) |
 
-
 ## ✨ Features
 
 - **12 picker styles**, from a classic carousel to full-screen layouts
@@ -55,6 +55,13 @@ Freeze, Dust, Glitch, Hyperspace and more.
 - **Scriptable**: trigger everything from other tools via named events
 - Works with the **Desktop Clock** mod from the same repo, which switches
   layout at exactly the right moment so it never flashes the old one
+- **Video wallpapers**: .mp4 / .m4v / .mov / .wmv / .webm files in your folder
+  show up in the picker with a play badge and play as live wallpapers
+- **Wallpaper Engine mode**: browse and set your Wallpaper Engine wallpapers,
+  revealed live by the transition
+- **Wallhaven mode**: browse and download wallpapers from wallhaven.cc
+- **Saved folders**: jump between the wallpaper folders you use
+- **Multi-monitor**: change the monitor under the mouse, the main one, or all
 
 ## 🚀 Quick start
 
@@ -79,20 +86,38 @@ center is big: that's the preview.
 | Home / End, PageUp / PageDown    | first / last, 5 back / forward         |
 | Enter / Space, click the middle  | set it (with the transition)           |
 | Click a side picture             | bring it to the middle                 |
-| T                                | change the transition                  |
+| T                                | change the transition (each source     |
+|                                  | remembers its own)                     |
 | S                                | change the picker style (normal)       |
 | H                                | full-screen styles (Hexagons, Spiral,  |
 |                                  | Fisheye grid, Tunnel)                  |
-| U                                | choose a subject cutout (Ink / Dust)   |
-| C / Shift+C                      | Wallpaper Engine mode: set / remove a  |
-|                                  | custom thumbnail (see below)           |
-| F                                | choose another folder                  |
+| W                                | switch source: Images, Wallpaper       |
+|                                  | Engine, Wallhaven                      |
+| Tab                              | saved folders (see below)              |
+| F                                | add / choose another folder            |
+| U / Delete                       | set / forget the subject cutout        |
+|                                  | (Ink / Dust)                           |
+| C / Shift+C                      | Wallpaper Engine: set / remove a       |
+|                                  | custom thumbnail                       |
+| R / B / G                        | Wallhaven: next batch / previous batch |
+|                                  | / downloaded pictures                  |
 | Esc, click anywhere else         | close                                  |
 
 Extra controls in the full-screen styles:
 - **Hexagons:** the mouse hover selects, click sets.
 - **Fisheye:** the wheel or drag scrolls rows.
 - **Tunnel:** arrows or wheel fly forward / back, click a frame to pick it.
+
+What you choose in the picker (folder, transition, style, source) is
+remembered. Saving the settings page resets the folder, transition and style to
+what the settings say.
+
+## 📁 Saved folders
+
+The mod remembers the folders you have used. Press `Tab` in the picker for the
+list (up to 9). `1`-`9`, a click, or the arrows and `Enter` open one, and the
+picker reloads with it. The ✕ or `Delete` removes a folder from the list, and
+"Add folder..." (or `F`) picks a new one. The folder in use is marked.
 
 ## 🌌 Ink and Dust: subject cutouts
 
@@ -111,6 +136,42 @@ Without a cutout, Ink uses ink drops and Dust uses a wind wave.
 Ready-made cutouts for the sample wallpapers are in the `cutout/` folder of the
 GitHub repo.
 
+## 🎬 Video wallpapers
+
+Put `.mp4`, `.m4v`, `.mov`, `.wmv` or `.webm` files in your wallpaper folder.
+They appear in the picker with the pictures, marked with a **play badge**, and
+the name under the picker reads "▶ name · VIDEO". `Enter` plays the video as a
+live wallpaper behind your icons, using the normal Images transition. Pick any
+other wallpaper to stop it. The last video comes back after a restart.
+
+- Fade, Circle, Slide, Zoom, Ink, Burn, Freeze and Dust reveal the real playing
+  video; the other transitions use a still of it.
+- It plays through Windows' own media engine, so the file needs a format
+  Windows can play. If one doesn't play, its codec is probably not supported.
+- Nothing runs until you pick a video.
+- It pauses when an app covers it (or only for full-screen apps, or whenever an
+  app is focused, or never), when the PC is locked, and optionally on battery.
+  After a while paused it frees its CPU, GPU and memory completely and comes
+  back by itself.
+- Fit mode, sound, frame rate and the pause rules are in the settings. "Video
+  wallpapers" there is the master switch; off hides videos from the picker.
+
+## 🎮 Wallpaper Engine
+
+Press `W` in the picker to switch to your Wallpaper Engine wallpapers (the ones
+you own or subscribed to). The mod finds Steam and Wallpaper Engine by itself;
+set the paths in the settings if it can't. `Enter` sets the wallpaper, and the
+next / previous / random hotkeys step through this list while the mode is on.
+The mod remembers the mode. This mode has its own transition (`T` changes the
+one for the source you are in), and the built-in default wallpapers can be added
+in the settings.
+
+**Live reveal:** the new wallpaper loads hidden under the old one and the
+transition reveals the real running wallpaper. It works with Fade, Circle,
+Slide, Zoom, Ink, Burn, Freeze and Dust; Slash, Whip, Glitch and Hyperspace use
+the preview picture. If the reveal starts too early or late, adjust the two
+"Wallpaper Engine" wait settings.
+
 ## 🖼️ Custom thumbnails for Wallpaper Engine
 
 Wallpaper Engine's own preview images are often small and blurry. For any live
@@ -127,11 +188,47 @@ keep the file where it is; if it is moved or deleted, the Steam thumbnail is
 used again. Ink and Dust cutouts are remembered per thumbnail image, so after
 changing a thumbnail, press `U` once to set the cutout again.
 
+## 🌐 Wallhaven mode
+
+Browse and set wallpapers straight from wallhaven.cc.
+
+1. Paste your API key in the settings (wallhaven.cc > Account > Settings > API Key).
+   Without a key the mode is hidden.
+2. Open the picker and press `W` until the mode says Wallhaven
+   (Images > Wallpaper Engine > Wallhaven).
+3. Browse as usual. `Enter` downloads the full picture into the Wallhaven download
+   folder, then sets it with the Images transition.
+   `R` = next batch, `B` = previous batch (the picker stays open, batches are cached,
+   going back is instant), `G` = show the pictures you already downloaded
+   (press `G` again to return to the online batch).
+4. Categories, purity, sorting, search words, resolution, ratios, colour and the number
+   of pages are all in the settings. NSFW purity needs the API key.
+
+Batches and thumbnails are cached in the mod's own Windhawk storage folder
+(removed together with the mod)
+and cleaned after the number of days set in the settings (a fresh batch is fetched
+after that). The mod remembers which batch you were on.
+Downloaded pictures stay in the download folder, so you build a collection.
+Next / previous / random hotkeys step through the loaded results in this mode.
+
+**Network use and privacy:** this mode only connects to the internet when an
+API key is set in the settings. Clear the key to turn it off completely. It
+connects when you press `W`, `R`, `B` or `Enter` in the picker, when you use
+next / previous / random in this mode, when you change its settings, and once
+at start-up if Wallhaven was the mode you used last. The mod sends your API
+key and your search settings (categories, purity, sorting, search words,
+resolution, ratios, colour, page) to `wallhaven.cc`. Thumbnails and full
+pictures come from the addresses in Wallhaven's answers; the mod only accepts
+HTTPS addresses on `wallhaven.cc` and its subdomains, and the API key is not
+sent with those downloads.
+
 ## 🎲 Hotkeys
 
-Next / previous / random wallpaper without opening the picker. They are editable
-in the settings, and an empty field means off. If one doesn't work, another
-program (komorebi's whkd, for example) is already using it. Check the mod's log.
+Next / previous / random wallpaper without opening the picker. They use the
+source you used last (pictures and videos, Wallpaper Engine, or Wallhaven). They
+are editable in the settings, and an empty field means off. If one doesn't work,
+another program (komorebi's whkd, for example) is already using it. Check the
+mod's log.
 
 ## 🔌 Triggering it from other tools
 
@@ -152,18 +249,30 @@ PowerShell one-liner:
 
 ## Good to know
 
-- **Wallpaper Engine reveals the live wallpaper.** The new wallpaper loads
-  hidden under the old one and the transition reveals the real running
-  wallpaper. Works with Fade, Circle, Slide, Zoom, Ink, Burn, Freeze and Dust;
-  Slash, Whip, Glitch and Hyperspace use the preview picture. If the reveal
-  starts too early or late, adjust the two "Wallpaper Engine" wait settings.
 - **It changes your Windows wallpaper setting.** Choosing a wallpaper sets it
   through Windows itself, the same as Settings > Personalization > Background.
   Windows saves it in your profile, so the last wallpaper stays after you
-  disable or remove the mod. It also replaces a Slideshow or Windows Spotlight
-  background. The mod writes nothing else outside Windhawk's own storage.
+  disable or remove the mod (for a video wallpaper that is a still of it). It
+  also replaces a Slideshow or Windows Spotlight background. The mod keeps its caches
+  (video stills, Wallhaven thumbnails) in its own Windhawk storage 
+  folder, which is removed with the mod. Outside it, the mod only
+  writes your Wallhaven downloads, into the folder you chose. The caches are
+  shared by all Windows accounts on the PC (they hold only pictures and public
+  Wallhaven results, never your API key).
+- **Several Windows accounts on one PC.** The mod runs once per signed-in
+  account, and each account keeps its own saved choices (folders, last
+  wallpaper, video, transition, style, subjects, thumbnails), so accounts don't
+  affect each other.  Choices saved by an older version are taken over by the 
+  first account that uses them.
 - **It runs in its own process.** The mod runs in a separate Windhawk process,
   not inside Explorer, so a problem in it can't take the taskbar down.
+- **Seeing the old wallpaper flash for a moment after a transition?** After the
+  animation, the finished picture stays on screen while Windows loads the real
+  wallpaper underneath. On a slower PC that can need more time. In the mod
+  settings, raise "Flash fix - base hold time" in steps of 200 ms (800, 1000,
+  1200...) until the flash is gone. If only big wallpapers flash, raise "extra
+  hold per MB". On a slow or busy PC, raise "slow PC boost". Use the smallest
+  value that works.
 - **The heavy transitions use memory.** Each one builds full-screen pictures,
   which can take a few hundred MB at 4K, more with "All monitors". On a
   low-memory PC, use Fade, Circle, Slide or Zoom.
@@ -174,8 +283,18 @@ PowerShell one-liner:
   next / previous / random, and cooperation with the Desktop Clock and Audio
   Visualizer mods. Folding all of that into a small mod would change its
   scope, so it is kept separate.
+- **It controls Wallpaper Engine.** In Wallpaper Engine mode the mod starts
+  Wallpaper Engine if it is not running and tells it which wallpaper to show
+  (`-control openWallpaper`). Wallpaper Engine remembers that choice after the
+  mod is disabled. When you pick a picture or a video while Wallpaper Engine
+  is running, the mod tells it to close its wallpaper on that monitor
+  (`-control closeWallpaper`), including one you set in Wallpaper Engine
+  yourself. When Wallpaper Engine mode has no transition window (for example
+  the transition is None and "reveal the live wallpaper" is off), the
+  wallpaper's preview picture is set as the Windows wallpaper first, so a
+  short flash shows the right picture.
 - **License.** GPL-3.0, because part of the code comes from the Mac Island &
-  Dock mod.
+  Dock and Live Video Wallpaper mods.
 
 ## 🧩 Part of a bigger setup
 
@@ -198,6 +317,8 @@ changes with your wallpaper:
 ## 🙏 Credits
 
 - Built on top of the **Mac Island & Dock** Windhawk mod
+- **Video wallpapers** use the media engine + Direct3D 11 technique of the
+  **Live Video Wallpaper** mod by AKS HAY ([sysakshay](https://github.com/sysakshay))
 - **Ink transition** inspired by [pocket-dots](https://github.com/diegoMalagrida/pocket-dots)
   by diegoMalagrida
 - Many ideas inspired by [skwd-wall](https://github.com/liixini/skwd-wall)
@@ -316,12 +437,27 @@ changes with your wallpaper:
 - ambient: false
   $name: Ambient backdrop
   $description: Full-screen picker styles show a blurred, darkened copy of the selected wallpaper behind them (cross-fades as you browse). Off = flat dark dim.
+- showHints: true
+  $name: Show the key guide in the picker
+  $description: "The line of key hints under the wallpaper name (browse, Enter, T transition, S style...). Turn off for a cleaner picker. The name and the position counter always stay."
 - monitors: cursor
   $name: Monitors to change
   $options:
   - cursor: The monitor under the mouse
   - primary: The primary monitor
   - all: All monitors
+- holdMs: 910
+  $name: Flash fix - base hold time (ms)
+  $description: "After a transition ends, the finished picture stays on screen this long while Windows loads the new wallpaper underneath. If you briefly see the OLD wallpaper right after a transition, raise this a little at a time (800, 1000, 1200, 1500...) until the flash is gone. Do not go higher than needed, because the Audio Visualizer only comes back after the hold. Default 910."
+- holdPerMB: 40
+  $name: Flash fix - extra hold per MB of picture (ms)
+  $description: "Big picture files take Windows longer to load, so every MB of the new picture adds this much to the hold. Raise it if only big wallpapers flash. 0 = off. Default 40."
+- holdMaxMs: 2000
+  $name: Flash fix - longest hold (ms)
+  $description: "The total hold never goes beyond this (and never below the base hold). If you raised the settings above a lot, raise this too. Default 2000."
+- holdAdaptive: 100
+  $name: Flash fix - slow PC boost (%)
+  $description: "Right after setting the wallpaper the mod measures how slow your PC is (how long Windows took, how busy the screen compositor is) and adds extra hold time. 100 = normal, 0 = off. Raise it (150, 200, 300) on a slow or busy PC. Default 100."
 - hotkeyPicker: Ctrl+Alt+Shift+W
   $name: Hotkey - open the picker
   $description: "Like Ctrl+Alt+Shift+W, Win+Shift+F5. Empty = off."
@@ -349,6 +485,115 @@ changes with your wallpaper:
 - weLiveMaxMs: 5000
   $name: Wallpaper Engine - longest wait for it to load (ms)
   $description: "If the new wallpaper can't be detected on the screen, the reveal starts after this time anyway."
+- whApiKey: ""
+  $name: Wallhaven - API key
+  $description: Get it from wallhaven.cc > Account > Settings > API Key. Leave empty to hide the Wallhaven mode. Once filled, press W in the picker to switch to it.
+- whCatGeneral: true
+  $name: Wallhaven - category General
+- whCatAnime: true
+  $name: Wallhaven - category Anime
+- whCatPeople: true
+  $name: Wallhaven - category People
+- whPuritySfw: true
+  $name: Wallhaven - purity SFW
+- whPuritySketchy: false
+  $name: Wallhaven - purity Sketchy
+- whPurityNsfw: false
+  $name: Wallhaven - purity NSFW
+  $description: Needs a valid API key.
+- whSorting: toplist
+  $name: Wallhaven - sorting
+  $options:
+  - date_added: Date added (newest)
+  - relevance: Relevance
+  - random: Random
+  - views: Views
+  - favorites: Favorites
+  - toplist: Toplist
+  - hot: Hot
+- whTopRange: 1M
+  $name: Wallhaven - toplist range
+  $description: Only used when sorting is Toplist.
+  $options:
+  - 1d: Last day
+  - 3d: Last 3 days
+  - 1w: Last week
+  - 1M: Last month
+  - 3M: Last 3 months
+  - 6M: Last 6 months
+  - 1y: Last year
+- whOrder: desc
+  $name: Wallhaven - order
+  $options:
+  - desc: Descending
+  - asc: Ascending
+- whQuery: ""
+  $name: Wallhaven - search words
+  $description: Tags and keywords. Use +tag and -tag to include or exclude, @username for an uploader, id:123 for a tag id, type:png for a file type. Empty means no filter.
+- whMatchScreen: false
+  $name: Wallhaven - only pictures at least as big as my main screen
+- whAtLeast: ""
+  $name: Wallhaven - minimum resolution
+  $description: Like 1920x1080. Overrides the option above when filled.
+- whResolutions: ""
+  $name: Wallhaven - exact resolutions
+  $description: Comma separated, like 1920x1080,2560x1440. Empty means any.
+- whRatios: ""
+  $name: Wallhaven - aspect ratios
+  $description: Comma separated, like 16x9,16x10,21x9. Empty means any.
+- whColors: ""
+  $name: Wallhaven - main colour
+  $description: A hex colour like 660000 (the colours Wallhaven offers). Empty means any.
+- whPages: 2
+  $name: Wallhaven - pages per batch
+  $description: How many result pages are loaded at once (24 pictures each, 1 to 10). Press R in the picker for the next batch.
+- whThumbs: large
+  $name: Wallhaven - thumbnail quality
+  $options:
+  - large: Large (fast)
+  - original: Original (sharper, slower)
+- whFolder: ""
+  $name: Wallhaven - download folder
+  $description: Where full pictures are saved. Empty means Pictures\Wallhaven.
+- whCacheDays: 3
+  $name: Wallhaven - refresh batches and clean thumbnails after (days)
+  $description: Cached result batches older than this are dropped (you get a fresh batch) and thumbnails not used for this long are deleted. 0 = keep forever. Downloaded wallpapers are never deleted.
+- videoEnabled: true
+  $name: Video wallpapers
+  $description: List .mp4 / .m4v / .mov / .wmv / .webm files from the wallpaper folder in the picker and play the one you pick as a live wallpaper. Nothing video-related runs until you actually pick a video. Pick any image to stop it.
+- videoFit: cover
+  $name: Video - fit mode
+  $options:
+  - cover: Cover (zoom and crop to fill, no distortion)
+  - fill: Fill (stretch)
+  - fit: Fit (letterbox, black bars)
+- videoMuted: true
+  $name: Video - mute audio
+- videoVolume: 100
+  $name: Video - volume (0-100)
+  $description: Used when audio is not muted.
+- videoBattery: pause
+  $name: Video - on battery
+  $options:
+  - pause: Pause the video (best battery life)
+  - normal: Keep playing
+- videoFps: "60"
+  $name: Video - maximum frame rate
+  $options:
+  - "60": 60 FPS
+  - "30": 30 FPS
+  - "15": 15 FPS
+- videoPause: covered
+  $name: Video - when to pause
+  $description: "Which situation pauses the video (it stops using the CPU and GPU while paused)."
+  $options:
+  - covered: Covered (an app window fills the whole screen, like a maximized window)
+  - fullscreen: Only full-screen apps and games
+  - focused: Whenever an app is focused (plays only while the desktop is in focus)
+  - never: Never (only the lock screen and the battery setting pause it)
+- videoFreeAfter: 30
+  $name: Video - free CPU and RAM after paused (seconds)
+  $description: "After the video has been paused this long, the video engine and the GPU device are released completely (the desktop shows a still of the video). It comes back by itself when the pause ends, after about a second. 0 = never release, only pause."
 */
 // ==/WindhawkModSettings==
 
@@ -363,6 +608,22 @@ changes with your wallpaper:
 #include <shlwapi.h>
 #include <wrl/client.h>
 #include <tlhelp32.h>
+#include <winhttp.h>
+#include <d3d11.h>
+#include <dxgi1_2.h>
+#include <mfapi.h>
+#include <mfmediaengine.h>
+#include <sddl.h>
+
+#ifndef DWMWA_EXTENDED_FRAME_BOUNDS
+#define DWMWA_EXTENDED_FRAME_BOUNDS 9
+#endif
+#ifndef DWMWA_CLOAKED
+#define DWMWA_CLOAKED 14
+#endif
+#ifndef CREATE_WAITABLE_TIMER_HIGH_RESOLUTION
+#define CREATE_WAITABLE_TIMER_HIGH_RESOLUTION 0x00000002
+#endif
 
 #include <algorithm>
 #include <atomic>
@@ -379,6 +640,9 @@ using Microsoft::WRL::ComPtr;
 #ifndef WDA_EXCLUDEFROMCAPTURE
 #define WDA_EXCLUDEFROMCAPTURE 0x00000011
 #endif
+#ifndef WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY
+#define WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY 4
+#endif
 
 // ---------------------------------------------------------------------------
 // Globals
@@ -386,7 +650,26 @@ using Microsoft::WRL::ComPtr;
 
 constexpr PCWSTR kWallpaperTypes[] = {L".jpg",  L".jpeg", L".jfif",
                                       L".png",  L".bmp",  L".webp"};
+constexpr PCWSTR kVideoTypes[] = {L".mp4", L".m4v", L".mov", L".wmv", L".webm"};
 constexpr size_t kWallpaperMax = 1000;
+
+inline bool VwIsVideoFile(const std::wstring& path) {
+    PCWSTR ext = PathFindExtension(path.c_str());
+    if (!ext || !*ext) {
+        return false;
+    }
+    for (PCWSTR type : kVideoTypes) {
+        if (_wcsicmp(ext, type) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// The video player is defined further down ("Video wallpaper" section).
+bool VwIsActive();
+void VwStart(const std::wstring& path, int monitor);
+void VwStop(int monitor);  // -1 = every monitor
 
 constexpr UINT WM_APP_RELOAD = WM_APP + 1;
 constexpr UINT WM_APP_PICKFOLDER = WM_APP + 2;
@@ -403,6 +686,9 @@ constexpr UINT WM_APP_STEPDONE = WM_APP + 5;
 constexpr UINT WM_APP_CLOSEDIALOG = WM_APP + 6;
 constexpr UINT WM_APP_WESCAN = WM_APP + 7;
 constexpr UINT WM_APP_WETHUMB = WM_APP + 8;  // choose / reset a custom WE thumbnail
+constexpr UINT WM_APP_WHSCAN = WM_APP + 9;   // a Wallhaven search finished
+constexpr UINT WM_APP_WHAPPLY = WM_APP + 10; // a Wallhaven picture was downloaded
+constexpr UINT WM_APP_WHNEXT = WM_APP + 11;  // load the next Wallhaven batch
 // A Wallpaper Engine wallpaper keeps the finished picture on screen at least
 // this long, so the live scene has time to load underneath.
 constexpr double kWeHoldSeconds = 1.4;
@@ -426,11 +712,16 @@ constexpr double kWidgetRevealDelaySeconds = 0.20;
 // How long the finished picture stays over the desktop. The audio visualizer
 // can only show once it is gone, so this is also the visualizer's delay.
 // Keep it at least as long as the clock delay above.
-constexpr double kWallpaperHoldSeconds = 0.80;
-// Extra hold per MB of the new picture file (big pictures decode slower).
-constexpr double kWallpaperHoldPerMB = 0.04;
-// The hold never goes beyond this.
-constexpr double kWallpaperHoldMaxSeconds = 2.0;
+// (Flash fix) These four are only the DEFAULTS of the "Flash fix" settings.
+// The values really used come from the settings page (g_holdMs etc. below).
+// Base hold, in ms (the finished picture stays at least this long):
+constexpr int kWallpaperHoldMs = 910;
+// Extra hold per MB of the new picture file, in ms (big pictures decode slower).
+constexpr int kWallpaperHoldPerMBMs = 40;
+// The hold never goes beyond this, in ms.
+constexpr int kWallpaperHoldMaxMs = 2000;
+// Strength of the automatic "slow PC" extra hold, in percent.
+constexpr int kWallpaperHoldAdaptivePct = 100;
 
 enum class Transition { Fade, Circle, Slide, Zoom, Ink, Slash, Whip, Glitch, Warp, Burn, Freeze, Dust, None, Count };
 constexpr PCWSTR kTransitionNames[] = {L"Fade", L"Circle", L"Slide", L"Zoom",
@@ -482,6 +773,20 @@ std::atomic<int> g_inkGlow{50};
 std::atomic<int> g_inkRibbon{70};
 std::atomic<int> g_whipLight{0};  // Whip backdrop: 0 dark, 1 beige
 std::atomic<int> g_whipSpin{2};   // Whip spin, in half turns
+// Video wallpaper settings (read by the video thread).
+std::atomic<bool> g_vwEnabled{true};
+std::atomic<int> g_vwFit{1};  // 0 fill, 1 cover, 2 fit
+std::atomic<bool> g_vwMuted{true};
+std::atomic<int> g_vwVolume{100};
+std::atomic<bool> g_vwBatteryPause{true};
+std::atomic<int> g_vwFps{60};
+std::atomic<int> g_vwPauseMode{1};   // 0 never, 1 covered, 2 fullscreen, 3 focused
+std::atomic<int> g_vwFreeAfter{30};  // seconds paused before releasing (0 = never)
+// Flash fix, read by the transition threads. Set from the settings in LoadConfig.
+std::atomic<int> g_holdMs{kWallpaperHoldMs};
+std::atomic<int> g_holdPerMB{kWallpaperHoldPerMBMs};
+std::atomic<int> g_holdMaxMs{kWallpaperHoldMaxMs};
+std::atomic<int> g_holdAdaptive{kWallpaperHoldAdaptivePct};
 
 HANDLE g_thread = nullptr;
 IFileDialog* g_openDialog = nullptr;  // (main thread only) while a dialog shows
@@ -550,6 +855,19 @@ bool g_hotkeyOk[4] = {};
 int g_hotkeyRetries = 0;
 constexpr UINT_PTR kHotkeyRetryTimer = 1;
 
+struct WhConfig {
+    std::wstring key;
+    std::wstring cats = L"111";
+    std::wstring purity = L"100";
+    std::wstring sorting = L"toplist";
+    std::wstring order = L"desc";
+    std::wstring topRange = L"1M";
+    std::wstring query, atLeast, resolutions, ratios, colors, folder;
+    std::wstring thumbs = L"large";
+    int pages = 2;
+    int cacheDays = 3;
+};
+
 struct Config {
     std::wstring folder;
     int transition = 4;  // Ink
@@ -567,6 +885,7 @@ struct Config {
     int dustMs = 2600;
     int monitors = 0;  // 0 cursor, 1 primary, 2 all
     bool ambient = true;
+    bool showHints = true;
     std::wstring hotkeys[4];
     std::wstring weExe;
     std::wstring weFolder;
@@ -574,6 +893,7 @@ struct Config {
     bool weLive = true;
     int weLiveSettleMs = 0;
     int weLiveMaxMs = 5000;
+    WhConfig wh;
 };
 Config g_cfg;  // (main thread only)
 
@@ -613,11 +933,101 @@ std::wstring GetSettingString(PCWSTR name) {
     return result;
 }
 
+// Windhawk storage is shared by all accounts on the PC. Every value the mod
+// stores gets the user's SID in front of its name, so each account has its own.
+std::wstring UserValueName(PCWSTR name) {
+    static const std::wstring prefix = [] {
+        std::wstring result;
+        HANDLE token;
+        if (OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &token)) {
+            BYTE buffer[sizeof(TOKEN_USER) + SECURITY_MAX_SID_SIZE];
+            DWORD size;
+            PWSTR sid;
+            if (GetTokenInformation(token, TokenUser, buffer, sizeof(buffer),
+                                    &size) &&
+                ConvertSidToStringSidW(((TOKEN_USER*)buffer)->User.Sid, &sid)) {
+                result = std::wstring(sid) + L"_";
+                LocalFree(sid);
+            }
+            CloseHandle(token);
+        }
+        return result;
+    }();
+    return prefix + name;
+}
+
+// Values saved by older versions have no SID in their name. The first account
+// that asks for one takes it over (it is moved, not copied), so nothing is
+// lost and accounts never share it afterwards.
+constexpr int kNoIntValue = -2147483641;
+
+int UserGetInt(PCWSTR name, int defaultValue) {
+    const std::wstring own = UserValueName(name);
+    int value = Wh_GetIntValue(own.c_str(), kNoIntValue);
+    if (value != kNoIntValue) {
+        return value;
+    }
+    value = Wh_GetIntValue(name, kNoIntValue);  // saved by an older version
+    if (value == kNoIntValue) {
+        return defaultValue;
+    }
+    Wh_SetIntValue(own.c_str(), value);
+    Wh_DeleteValue(name);
+    return value;
+}
+
+BOOL UserSetInt(PCWSTR name, int value) {
+    return Wh_SetIntValue(UserValueName(name).c_str(), value);
+}
+
+BOOL UserSetString(PCWSTR name, PCWSTR value) {
+    return Wh_SetStringValue(UserValueName(name).c_str(), value);
+}
+
+BOOL UserDeleteValue(PCWSTR name) {
+    Wh_DeleteValue(name);  // (a value from an older version must not come back)
+    return Wh_DeleteValue(UserValueName(name).c_str());
+}
+
 std::wstring GetStoredString(PCWSTR key) {
-    wchar_t buffer[MAX_PATH * 2];
-    buffer[0] = 0;
-    Wh_GetStringValue(key, buffer, ARRAYSIZE(buffer));
+    const std::wstring own = UserValueName(key);
+    std::wstring buffer(32768, L'\0');
+    Wh_GetStringValue(own.c_str(), buffer.data(), (UINT)buffer.size());
+    buffer.resize(wcslen(buffer.c_str()));
+    if (!buffer.empty()) {
+        return buffer;
+    }
+    // Saved by an older version (no SID in the name): take it over.
+    buffer.assign(32768, L'\0');
+    Wh_GetStringValue(key, buffer.data(), (UINT)buffer.size());
+    buffer.resize(wcslen(buffer.c_str()));
+    if (!buffer.empty()) {
+        Wh_SetStringValue(own.c_str(), buffer.c_str());
+        Wh_DeleteValue(key);
+    }
     return buffer;
+}
+
+// The mod's own folder (Windhawk deletes it when the mod is removed).
+// Falls back to %LOCALAPPDATA% only if that isn't available.
+std::wstring ModCacheRoot() {
+    wchar_t buf[MAX_PATH] = {};
+    Wh_GetModStoragePath(buf, ARRAYSIZE(buf));
+    if (buf[0]) {
+        std::wstring s = buf;
+        while (!s.empty() && s.back() == L'\\') s.pop_back();
+        return s;
+    }
+    wchar_t local[MAX_PATH] = {};
+    if (SUCCEEDED(SHGetFolderPathW(nullptr, CSIDL_LOCAL_APPDATA, nullptr,
+                                   SHGFP_TYPE_CURRENT, local)) &&
+        local[0]) {
+        return std::wstring(local) + L"\\FastWallpaperSwitcher";
+    }
+    wchar_t temp[MAX_PATH] = {};
+    const DWORD n = GetTempPathW(ARRAYSIZE(temp), temp);
+    return (n > 0 && n < ARRAYSIZE(temp) ? std::wstring(temp) : std::wstring()) +
+           L"FastWallpaperSwitcher";
 }
 
 // ---------------------------------------------------------------------------
@@ -737,7 +1147,7 @@ void LoadConfig() {
     if (g_cfg.folder.empty()) {
         g_cfg.folder = GetSettingString(L"folder");
     }
-    const int stored = Wh_GetIntValue(L"pickedTransition", -1);
+    const int stored = UserGetInt(L"pickedTransition", -1);
     if (stored >= 0 && stored < (int)Transition::Count) {
         g_cfg.transition = stored;
     } else {
@@ -757,7 +1167,7 @@ void LoadConfig() {
                            : t == L"circle" ? 1
                                             : 4;  // default: Ink
     }
-    const int storedWe = Wh_GetIntValue(L"pickedWeTransition", -1);
+    const int storedWe = UserGetInt(L"pickedWeTransition", -1);
     if (storedWe >= 0 && storedWe < (int)Transition::Count) {
         g_cfg.weTransition = storedWe;
     } else {
@@ -776,7 +1186,7 @@ void LoadConfig() {
                              : wt == L"dust"   ? 11
                                                : 12;  // none
     }
-    const int storedStyle = Wh_GetIntValue(L"pickedStyle", -1);
+    const int storedStyle = UserGetInt(L"pickedStyle", -1);
     if (storedStyle >= 0 && storedStyle < (int)PickerStyle::Count) {
         g_cfg.pickerStyle = storedStyle;
     } else {
@@ -814,6 +1224,7 @@ void LoadConfig() {
     const std::wstring m = GetSettingString(L"monitors");
     g_cfg.monitors = m == L"primary" ? 1 : m == L"all" ? 2 : 0;
     g_cfg.ambient = Wh_GetIntSetting(L"ambient") != 0;
+    g_cfg.showHints = Wh_GetIntSetting(L"showHints") != 0;
     g_cfg.hotkeys[ActionPicker] = GetSettingString(L"hotkeyPicker");
     g_cfg.hotkeys[ActionNext] = GetSettingString(L"hotkeyNext");
     g_cfg.hotkeys[ActionPrev] = GetSettingString(L"hotkeyPrev");
@@ -826,6 +1237,70 @@ void LoadConfig() {
         std::clamp(Wh_GetIntSetting(L"weLiveSettleMs"), 0, 5000);
     g_cfg.weLiveMaxMs =
         std::clamp(Wh_GetIntSetting(L"weLiveMaxMs"), 500, 30000);
+    // Flash fix: how long the finished picture covers the desktop.
+    g_holdMs = std::clamp(Wh_GetIntSetting(L"holdMs"), 200, 10000);
+    g_holdPerMB = std::clamp(Wh_GetIntSetting(L"holdPerMB"), 0, 1000);
+    g_holdMaxMs = std::clamp(Wh_GetIntSetting(L"holdMaxMs"), 200, 15000);
+    g_holdAdaptive = std::clamp(Wh_GetIntSetting(L"holdAdaptive"), 0, 1000);
+    g_vwEnabled = Wh_GetIntSetting(L"videoEnabled") != 0;
+    {
+        const std::wstring fit = GetSettingString(L"videoFit");
+        g_vwFit = fit == L"fill" ? 0 : fit == L"fit" ? 2 : 1;
+        int fps = _wtoi(GetSettingString(L"videoFps").c_str());
+        g_vwFps = fps > 0 ? std::clamp(fps, 5, 120) : 60;
+        g_vwBatteryPause = GetSettingString(L"videoBattery") != L"normal";
+        const std::wstring pauseMode = GetSettingString(L"videoPause");
+        g_vwPauseMode = pauseMode == L"never"        ? 0
+                        : pauseMode == L"fullscreen" ? 2
+                        : pauseMode == L"focused"    ? 3
+                                                     : 1;
+        g_vwFreeAfter = std::clamp(Wh_GetIntSetting(L"videoFreeAfter"), 0, 3600);
+    }
+    g_vwMuted = Wh_GetIntSetting(L"videoMuted") != 0;
+    g_vwVolume = std::clamp(Wh_GetIntSetting(L"videoVolume"), 0, 100);
+    {
+        WhConfig& w = g_cfg.wh;
+        auto trim = [](std::wstring s) {
+            while (!s.empty() && iswspace(s.front())) s.erase(0, 1);
+            while (!s.empty() && iswspace(s.back())) s.pop_back();
+            return s;
+        };
+        w.key = trim(GetSettingString(L"whApiKey"));
+        w.cats = std::wstring(Wh_GetIntSetting(L"whCatGeneral") ? L"1" : L"0") +
+                 (Wh_GetIntSetting(L"whCatAnime") ? L"1" : L"0") +
+                 (Wh_GetIntSetting(L"whCatPeople") ? L"1" : L"0");
+        if (w.cats == L"000") w.cats = L"111";
+        w.purity =
+            std::wstring(Wh_GetIntSetting(L"whPuritySfw") ? L"1" : L"0") +
+            (Wh_GetIntSetting(L"whPuritySketchy") ? L"1" : L"0") +
+            (Wh_GetIntSetting(L"whPurityNsfw") ? L"1" : L"0");
+        if (w.purity == L"000") w.purity = L"100";
+        w.sorting = trim(GetSettingString(L"whSorting"));
+        w.topRange = trim(GetSettingString(L"whTopRange"));
+        w.order = trim(GetSettingString(L"whOrder"));
+        w.query = trim(GetSettingString(L"whQuery"));
+        w.atLeast = trim(GetSettingString(L"whAtLeast"));
+        if (w.atLeast.empty() && Wh_GetIntSetting(L"whMatchScreen")) {
+            MONITORINFO mi{sizeof(mi)};
+            if (GetMonitorInfo(
+                    MonitorFromPoint({0, 0}, MONITOR_DEFAULTTOPRIMARY), &mi)) {
+                w.atLeast =
+                    std::to_wstring(mi.rcMonitor.right - mi.rcMonitor.left) +
+                    L"x" +
+                    std::to_wstring(mi.rcMonitor.bottom - mi.rcMonitor.top);
+            }
+        }
+        w.resolutions = trim(GetSettingString(L"whResolutions"));
+        w.ratios = trim(GetSettingString(L"whRatios"));
+        w.colors = trim(GetSettingString(L"whColors"));
+        w.colors.erase(std::remove(w.colors.begin(), w.colors.end(), L'#'),
+                       w.colors.end());
+        w.folder = trim(GetSettingString(L"whFolder"));
+        w.thumbs = GetSettingString(L"whThumbs") == L"original" ? L"original"
+                                                                : L"large";
+        w.pages = std::clamp(Wh_GetIntSetting(L"whPages"), 1, 10);
+        w.cacheDays = std::clamp(Wh_GetIntSetting(L"whCacheDays"), 0, 365);
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -880,11 +1355,25 @@ std::vector<std::wstring> ListWallpapersUncached(const std::wstring& folder) {
             continue;
         }
         PCWSTR extension = PathFindExtension(data.cFileName);
+        bool match = false;
         for (PCWSTR type : kWallpaperTypes) {
             if (_wcsicmp(extension, type) == 0) {
-                paths.push_back(base + data.cFileName);
+                match = true;
                 break;
             }
+        }
+        // Videos only when the feature is on. A folder without videos is
+        // listed exactly as before.
+        if (!match && g_vwEnabled) {
+            for (PCWSTR type : kVideoTypes) {
+                if (_wcsicmp(extension, type) == 0) {
+                    match = true;
+                    break;
+                }
+            }
+        }
+        if (match) {
+            paths.push_back(base + data.cFileName);
         }
     } while (paths.size() < kWallpaperMax && FindNextFile(find, &data));
     FindClose(find);
@@ -908,6 +1397,7 @@ struct WeItem {
 bool g_weMode = false;  // (main thread only) last mode used; saved as pickedWeMode
 std::wstring g_lastWeJson;  // (main thread only)
 bool g_weSwitchPending = false;  // (main thread only) W pressed while scanning
+double g_weScanStart = 0;        // (main thread only) when the last scan started
 bool g_weRescan = false;         // (main thread only) settings changed mid-scan
 SRWLOCK g_weLock = SRWLOCK_INIT;
 std::vector<WeItem> g_weList;  // guarded by g_weLock
@@ -1059,7 +1549,7 @@ std::wstring WeFindExe(const std::wstring& setting) {
     return L"";
 }
 
-bool WeIsRunning() {
+bool WeProcessRunning() {
     bool found = false;
     HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
     if (snap == INVALID_HANDLE_VALUE) {
@@ -1075,12 +1565,32 @@ bool WeIsRunning() {
     return found;
 }
 
+// True when a live wallpaper (Wallpaper Engine or the video player) is on screen.
+bool WeIsRunning() {
+    return VwIsActive() || WeProcessRunning();
+}
+
 // wallpaper64.exe -control <control> [-file "<file>"] -monitor <n>, hidden,
 // not waited for. Called from transition threads, never the UI thread.
 void WeLaunch(const std::wstring& exeSetting,
               PCWSTR control,
               PCWSTR file,
               int monitor) {
+    const bool opening = _wcsicmp(control, L"openWallpaper") == 0;
+    // Videos are played by the built-in video player, not Wallpaper Engine.
+    if (opening && file && *file && VwIsVideoFile(file)) {
+        if (WeProcessRunning()) {
+            WeLaunch(exeSetting, L"closeWallpaper", nullptr, monitor);
+        }
+        VwStart(file, monitor);
+        return;
+    }
+    if (VwIsActive()) {
+        VwStop(monitor);  // a still image / Wallpaper Engine takes this monitor over
+    }
+    if (!opening && !WeProcessRunning()) {
+        return;  // nothing of Wallpaper Engine to close
+    }
     const std::wstring exe = WeFindExe(exeSetting);
     if (exe.empty()) {
         Wh_Log(L"Wallpaper Engine executable not found");
@@ -1308,6 +1818,7 @@ void WeStartScan() {
     if (g_unloading || g_weScanning.exchange(true)) {
         return;
     }
+    g_weScanStart = NowSeconds();
     g_threads++;
     auto* job = new WeScanJob{g_cfg.weExe, g_cfg.weFolder, g_cfg.weDefaults};
     HANDLE thread = CreateThread(nullptr, 0, WeScanThread, job, 0, nullptr);
@@ -1431,6 +1942,885 @@ int WeCurrentIndex(const std::vector<std::wstring>& jsons) {
 }
 
 // ---------------------------------------------------------------------------
+// Wallhaven (wallhaven.cc): search through the API, thumbnails and full
+// pictures downloaded with WinHTTP
+// ---------------------------------------------------------------------------
+
+std::wstring CurrentWallpaperPath(const RECT& monitor);  // (defined further down)
+bool WhPickerShowsOnlineBatch();  // (defined after g_car)
+
+struct WhItem {
+    std::wstring id;
+    std::wstring title;     // shown in the picker
+    std::wstring thumbUrl;  // thumbnail on the web
+    std::wstring thumb;     // thumbnail in the local cache (picker + transition)
+    std::wstring full;      // URL of the full picture
+    std::wstring ext;       // extension of the full picture (.jpg / .png)
+    std::wstring local;     // downloaded pictures: the file on disk
+};
+
+struct WhApplied {
+    std::wstring id, file, subject;
+};
+
+bool g_whMode = false;           // (main thread only) last mode used was Wallhaven
+bool g_whSwitchPending = false;  // (main thread only) W pressed while loading
+bool g_whRescan = false;         // (main thread only) settings changed mid-scan
+bool g_whReopen = false;         // (main thread only) open the picker when loaded
+bool g_pendingWhActive = false;  // (main thread only) waits for the subject dialog
+WhItem g_pendingWhItem;          // (main thread only)
+std::wstring g_lastWhId;         // (main thread only)
+bool g_whSwapWanted = false;     // (main thread only) a batch change is loading for the open picker
+int g_whNavSerial = 0;           // (main thread only) g_whSerial when that change started
+double g_whReopenAt = 0;         // (main thread only) when the picker asked to open
+std::wstring g_whSigNow;         // (main thread only) the search the loaded list belongs to
+std::wstring g_whNote;           // (main thread only) short message shown in the picker's hint
+std::atomic<int> g_whSerial{0};  // bumped each time a new batch replaces the list
+std::atomic<bool> g_whFailed{false};
+SRWLOCK g_whLock = SRWLOCK_INIT;
+std::vector<WhItem> g_whList;    // guarded by g_whLock
+std::atomic<bool> g_whReady{false};
+std::atomic<bool> g_whScanning{false};
+std::atomic<int> g_whStage{0};       // 0 idle, 1 searching, 2 loading pictures
+std::atomic<int> g_whThumbDone{0};
+std::atomic<int> g_whThumbTotal{0};
+double g_whScanStart = 0;            // (main thread only) when the last search started
+std::atomic<int> g_whGen{0};     // bumped when the settings change (drops stale scans)
+std::atomic<int> g_whPage{1};    // first page of the batch now loaded
+std::atomic<int> g_whLast{1};    // last page that exists
+
+inline bool WhAvailable() { return !g_cfg.wh.key.empty(); }
+
+std::wstring WhUtf8(const std::string& s) {
+    if (s.empty()) return L"";
+    const int n = MultiByteToWideChar(CP_UTF8, 0, s.data(), (int)s.size(),
+                                      nullptr, 0);
+    std::wstring w(n > 0 ? n : 0, L'\0');
+    if (n > 0) {
+        MultiByteToWideChar(CP_UTF8, 0, s.data(), (int)s.size(), &w[0], n);
+    }
+    return w;
+}
+
+std::wstring WhEncode(const std::wstring& s) {
+    std::string u8;
+    const int n = WideCharToMultiByte(CP_UTF8, 0, s.c_str(), (int)s.size(),
+                                      nullptr, 0, nullptr, nullptr);
+    if (n > 0) {
+        u8.resize(n);
+        WideCharToMultiByte(CP_UTF8, 0, s.c_str(), (int)s.size(), &u8[0], n,
+                            nullptr, nullptr);
+    }
+    std::wstring out;
+    for (unsigned char c : u8) {
+        if ((c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') ||
+            (c >= 'A' && c <= 'Z') || c == '-' || c == '_' || c == '.' ||
+            c == '~') {
+            out += (wchar_t)c;
+        } else {
+            wchar_t b[8];
+            swprintf_s(b, L"%%%02X", (unsigned)c);
+            out += b;
+        }
+    }
+    return out;
+}
+
+bool WhFileOk(const std::wstring& path) {
+    WIN32_FILE_ATTRIBUTE_DATA a{};
+    return GetFileAttributesEx(path.c_str(), GetFileExInfoStandard, &a) &&
+           !(a.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) &&
+           (a.nFileSizeLow || a.nFileSizeHigh);
+}
+
+bool WhWriteFile(const std::wstring& path, const std::string& data) {
+    const std::wstring tmp = path + L".part";
+    HANDLE f = CreateFileW(tmp.c_str(), GENERIC_WRITE, 0, nullptr,
+                           CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (f == INVALID_HANDLE_VALUE) return false;
+    bool ok = true;
+    size_t off = 0;
+    while (off < data.size()) {
+        const DWORD chunk = (DWORD)std::min<size_t>(data.size() - off, 1 << 24);
+        DWORD written = 0;
+        if (!WriteFile(f, data.data() + off, chunk, &written, nullptr) ||
+            !written) {
+            ok = false;
+            break;
+        }
+        off += written;
+    }
+    CloseHandle(f);
+    if (!ok || !MoveFileExW(tmp.c_str(), path.c_str(),
+                            MOVEFILE_REPLACE_EXISTING)) {
+        DeleteFileW(tmp.c_str());
+        return false;
+    }
+    return true;
+}
+
+// ---- Checks for everything that comes from the server ----
+
+bool WhSafeId(const std::wstring& id) {
+    if (id.empty() || id.size() > 16) return false;
+    for (wchar_t c : id) {
+        if (!((c >= L'0' && c <= L'9') || (c >= L'a' && c <= L'z') ||
+              (c >= L'A' && c <= L'Z'))) return false;
+    }
+    return true;
+}
+
+bool WhSafeExt(const std::wstring& ext) {
+    for (PCWSTR e : {L".jpg", L".jpeg", L".png", L".webp"}) {
+        if (_wcsicmp(ext.c_str(), e) == 0) return true;
+    }
+    return false;
+}
+
+// Plain printable ASCII only (no spaces, tabs or line breaks).
+bool WhSafeUrl(const std::wstring& url) {
+    if (url.empty() || url.size() > 512) return false;
+    for (wchar_t c : url) {
+        if (c <= L' ' || c >= 0x7F) return false;
+    }
+    return true;
+}
+
+// "<id>.<ext>" with nothing else (used when a cached batch is read back).
+bool WhSafeThumbName(const std::wstring& name) {
+    const size_t dot = name.find_last_of(L'.');
+    if (dot == std::wstring::npos) return false;
+    return WhSafeId(name.substr(0, dot)) && WhSafeExt(name.substr(dot));
+}
+
+// wallhaven.cc or *.wallhaven.cc
+bool WhHostAllowed(PCWSTR host) {
+    static const wchar_t kRoot[] = L"wallhaven.cc";
+    const size_t n = wcslen(host);
+    const size_t r = ARRAYSIZE(kRoot) - 1;
+    if (n == r) return _wcsicmp(host, kRoot) == 0;
+    return n > r && host[n - r - 1] == L'.' &&
+           _wcsicmp(host + n - r, kRoot) == 0;
+}
+
+constexpr size_t kWhMaxBytes = 64u * 1024u * 1024u;
+
+HINTERNET WhOpenSession() {
+    HINTERNET ses = WinHttpOpen(L"FastWallpaperSwitcher/1.2 (Windhawk)",
+                                WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, nullptr,
+                                nullptr, 0);
+    if (!ses) {
+        ses = WinHttpOpen(L"FastWallpaperSwitcher/1.2 (Windhawk)",
+                          WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, nullptr, nullptr,
+                          0);
+    }
+    if (ses) {
+        WinHttpSetTimeouts(ses, 10000, 10000, 20000, 60000);
+    }
+    return ses;
+}
+
+// GET into memory. `headers` is "Name: value\r\n" lines (or empty).
+bool WhHttpGet(HINTERNET ses,
+               const std::wstring& url,
+               const std::wstring& headers,
+               std::string* body,
+               DWORD* status) {
+    body->clear();
+    if (status) *status = 0;
+    wchar_t host[256] = {}, path[2048] = {}, extra[4096] = {};
+    URL_COMPONENTS uc{};
+    uc.dwStructSize = sizeof(uc);
+    uc.lpszHostName = host;
+    uc.dwHostNameLength = ARRAYSIZE(host);
+    uc.lpszUrlPath = path;
+    uc.dwUrlPathLength = ARRAYSIZE(path);
+    uc.lpszExtraInfo = extra;
+    uc.dwExtraInfoLength = ARRAYSIZE(extra);
+    if (!ses || !WinHttpCrackUrl(url.c_str(), (DWORD)url.size(), 0, &uc)) {
+        return false;
+    }
+    if (uc.nScheme != INTERNET_SCHEME_HTTPS || !WhHostAllowed(host)) {
+        Wh_Log(L"Wallhaven: refused a request to %s", host);
+        return false;
+    }
+    HINTERNET con = WinHttpConnect(ses, host, uc.nPort, 0);
+    if (!con) return false;
+    const std::wstring object = std::wstring(path) + extra;
+    HINTERNET req = WinHttpOpenRequest(
+        con, L"GET", object.c_str(), nullptr, nullptr, nullptr,
+        uc.nScheme == INTERNET_SCHEME_HTTPS ? WINHTTP_FLAG_SECURE : 0);
+    bool ok = false;
+    if (req) {
+        // Never follow redirects: the host check above would not cover where a
+        // redirect leads, and the API key must not travel there.
+        DWORD noRedirect = WINHTTP_OPTION_REDIRECT_POLICY_NEVER;
+        WinHttpSetOption(req, WINHTTP_OPTION_REDIRECT_POLICY, &noRedirect,
+                         sizeof(noRedirect));
+        const wchar_t* hdr = headers.empty() ? nullptr : headers.c_str();
+        const DWORD hlen = headers.empty() ? 0 : (DWORD)-1;
+        if (WinHttpSendRequest(req, hdr, hlen, nullptr, 0, 0, 0) &&
+            WinHttpReceiveResponse(req, nullptr)) {
+            DWORD code = 0, size = sizeof(code);
+            WinHttpQueryHeaders(
+                req, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER,
+                nullptr, &code, &size, nullptr);
+            if (status) *status = code;
+            ok = code == 200;
+            while (ok) {
+                DWORD avail = 0;
+                if (!WinHttpQueryDataAvailable(req, &avail)) {
+                    ok = false;
+                    break;
+                }
+                if (avail == 0) break;
+                if (body->size() + avail > kWhMaxBytes) {
+                    Wh_Log(L"Wallhaven: answer too large, stopped");
+                    ok = false;
+                    break;
+                }
+                const size_t old = body->size();
+                body->resize(old + avail);
+                DWORD got = 0;
+                if (!WinHttpReadData(req, &(*body)[old], avail, &got)) {
+                    ok = false;
+                    break;
+                }
+                body->resize(old + got);
+                if (g_unloading) {
+                    ok = false;
+                    break;
+                }
+            }
+        }
+        WinHttpCloseHandle(req);
+    }
+    WinHttpCloseHandle(con);
+    return ok;
+}
+
+std::wstring WhBuildUrl(const WhConfig& c, int page, const std::wstring& seed) {
+    std::wstring u = L"https://wallhaven.cc/api/v1/search?page=" +
+                     std::to_wstring(page);
+    u += L"&categories=" + c.cats + L"&purity=" + c.purity + L"&sorting=" +
+         WhEncode(c.sorting) + L"&order=" + WhEncode(c.order);
+    if (c.sorting == L"toplist") u += L"&topRange=" + WhEncode(c.topRange);
+    if (c.sorting == L"random") u += L"&seed=" + seed;
+    if (!c.query.empty()) u += L"&q=" + WhEncode(c.query);
+    if (!c.atLeast.empty()) u += L"&atleast=" + WhEncode(c.atLeast);
+    if (!c.resolutions.empty()) u += L"&resolutions=" + WhEncode(c.resolutions);
+    if (!c.ratios.empty()) u += L"&ratios=" + WhEncode(c.ratios);
+    if (!c.colors.empty()) u += L"&colors=" + WhEncode(c.colors);
+    return u;
+}
+
+// Reads the pictures out of one search answer (a small helper, not a full
+// JSON parser: every picture starts with {"id":"...).
+void WhParse(const std::wstring& t,
+             const std::wstring& thumbDir,
+             const std::wstring& quality,
+             std::vector<WhItem>* out,
+             int* lastPage) {
+    static const std::wstring lp = L"\"last_page\":";
+    const size_t l = t.find(lp);
+    if (l != std::wstring::npos) {
+        *lastPage = std::max(1, _wtoi(t.c_str() + l + lp.size()));
+    }
+    auto extOf = [](const std::wstring& u, PCWSTR fallback) {
+        const size_t dot = u.find_last_of(L'.');
+        const size_t sl = u.find_last_of(L'/');
+        if (dot == std::wstring::npos ||
+            (sl != std::wstring::npos && dot < sl) || u.size() - dot > 6) {
+            return std::wstring(fallback);
+        }
+        return u.substr(dot);
+    };
+    static const std::wstring key = L"{\"id\":\"";
+    size_t pos = t.find(key);
+    while (pos != std::wstring::npos) {
+        const size_t next = t.find(key, pos + key.size());
+        const std::wstring chunk =
+            t.substr(pos, next == std::wstring::npos ? std::wstring::npos
+                                                     : next - pos);
+        pos = next;
+        WhItem it;
+        it.id = WeJsonString(chunk, L"id");
+        it.full = WeJsonString(chunk, L"path");
+        it.thumbUrl = WeJsonString(chunk, quality.c_str());
+        std::wstring res = WeJsonString(chunk, L"resolution");
+        if (!WhSafeId(it.id) || !WhSafeUrl(it.full) ||
+            !WhSafeUrl(it.thumbUrl)) {
+            continue;
+        }
+        bool resOk = true;
+        for (wchar_t c : res) {
+            if (!((c >= L'0' && c <= L'9') || c == L'x')) resOk = false;
+        }
+        if (!resOk) res.clear();
+        bool dup = false;
+        for (const WhItem& o : *out) {
+            if (o.id == it.id) {
+                dup = true;
+                break;
+            }
+        }
+        if (dup) continue;
+        it.ext = extOf(it.full, L".jpg");
+        const std::wstring thumbExt = extOf(it.thumbUrl, L".jpg");
+        if (!WhSafeExt(it.ext) || !WhSafeExt(thumbExt)) {
+            continue;
+        }
+        it.thumb = thumbDir + L"\\" + it.id + thumbExt;
+        it.title = it.id;
+        if (!res.empty()) {
+            it.title += L"  \u00B7  " + res;
+        }
+        out->push_back(std::move(it));
+    }
+}
+
+// ---- Cache: batches and thumbnails, cleaned after a few days ----
+
+constexpr ULONGLONG kWhDay = 864000000000ULL;  // one day, in FILETIME ticks
+
+ULONGLONG WhFt(const FILETIME& f) {
+    return ((ULONGLONG)f.dwHighDateTime << 32) | f.dwLowDateTime;
+}
+
+ULONGLONG WhNow() {
+    FILETIME ft;
+    GetSystemTimeAsFileTime(&ft);
+    return WhFt(ft);
+}
+
+// Marks a cached file as used now (so what you use is not cleaned).
+void WhTouch(const std::wstring& path) {
+    HANDLE h = CreateFileW(path.c_str(), FILE_WRITE_ATTRIBUTES,
+                           FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                           nullptr, OPEN_EXISTING, 0, nullptr);
+    if (h != INVALID_HANDLE_VALUE) {
+        FILETIME ft;
+        GetSystemTimeAsFileTime(&ft);
+        SetFileTime(h, nullptr, nullptr, &ft);
+        CloseHandle(h);
+    }
+}
+
+unsigned long long WhHash(const std::wstring& s) {
+    unsigned long long h = 1469598103934665603ull;
+    for (wchar_t ch : s) {
+        h ^= (unsigned long long)ch;
+        h *= 1099511628211ull;
+    }
+    return h;
+}
+
+// Everything that changes WHICH pictures a search returns.
+std::wstring WhSigBase(const WhConfig& c) {
+    return c.cats + L"|" + c.purity + L"|" + c.sorting + L"|" + c.order + L"|" +
+           (c.sorting == L"toplist" ? c.topRange : std::wstring()) + L"|" +
+           c.query + L"|" + c.atLeast + L"|" + c.resolutions + L"|" + c.ratios +
+           L"|" + c.colors + L"|" + c.thumbs + L"|" + std::to_wstring(c.pages);
+}
+
+// Random sorting needs one seed for all pages; it changes every `cacheDays`.
+std::wstring WhSeed(const WhConfig& c) {
+    static const wchar_t kAlpha[] =
+        L"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+    const unsigned long long bucket =
+        c.cacheDays > 0 ? WhNow() / (kWhDay * (unsigned)c.cacheDays) : 0;
+    unsigned long long h =
+        WhHash(WhSigBase(c) + L"#" + std::to_wstring(bucket));
+    std::wstring seed;
+    for (int i = 0; i < 6; i++) {
+        seed += kAlpha[h % 62];
+        h /= 62;
+    }
+    return seed;
+}
+
+std::wstring WhSig(const WhConfig& c) {
+    std::wstring base = WhSigBase(c);
+    if (c.sorting == L"random") {
+        base += L"#" + WhSeed(c);
+    }
+    wchar_t buf[24];
+    swprintf_s(buf, L"%016llx", WhHash(base));
+    return buf;
+}
+
+void WhCleanDir(const std::wstring& dir, ULONGLONG maxAge, ULONGLONG now) {
+    WIN32_FIND_DATA d;
+    HANDLE f = FindFirstFileEx((dir + L"\\*").c_str(), FindExInfoBasic, &d,
+                               FindExSearchNameMatch, nullptr, 0);
+    if (f == INVALID_HANDLE_VALUE) return;
+    do {
+        if (d.cFileName[0] == L'.' &&
+            (!d.cFileName[1] || (d.cFileName[1] == L'.' && !d.cFileName[2]))) {
+            continue;
+        }
+        const std::wstring p = dir + L"\\" + d.cFileName;
+        if (d.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
+            WhCleanDir(p, maxAge, now);
+            continue;
+        }
+        const ULONGLONG t = WhFt(d.ftLastWriteTime);
+        if (now > t && now - t > maxAge) {
+            DeleteFileW(p.c_str());
+        }
+    } while (!g_unloading && FindNextFile(f, &d));
+    FindClose(f);
+}
+
+// Only ever touches the cache folder (never the download folder). At most
+// once an hour.
+void WhCleanCache(const std::wstring& root, int days) {
+    if (days <= 0) return;
+    static ULONGLONG last = 0;
+    const ULONGLONG now = WhNow();
+    if (last && now - last < 36000000000ULL) return;
+    last = now;
+    WhCleanDir(root, (ULONGLONG)days * kWhDay, now);
+}
+
+std::wstring WhBatchPath(const std::wstring& root,
+                         const std::wstring& sig,
+                         int page) {
+    return root + L"\\batches\\" + sig + L"_" + std::to_wstring(page) + L".txt";
+}
+
+// A batch saved on disk: first line = last page, then one picture per line.
+bool WhLoadBatch(const std::wstring& file,
+                 int days,
+                 const std::wstring& thumbDir,
+                 std::vector<WhItem>* out,
+                 int* lastPage) {
+    WIN32_FILE_ATTRIBUTE_DATA attr{};
+    if (!GetFileAttributesEx(file.c_str(), GetFileExInfoStandard, &attr)) {
+        return false;
+    }
+    const ULONGLONG now = WhNow(), t = WhFt(attr.ftLastWriteTime);
+    if (days > 0 && now > t && now - t > (ULONGLONG)days * kWhDay) {
+        DeleteFileW(file.c_str());  // too old: a fresh batch is fetched instead
+        return false;
+    }
+    const std::wstring text = WeReadFile(file, 1 << 20);
+    std::vector<WhItem> items;
+    int last = 0;
+    size_t pos = 0;
+    while (pos < text.size()) {
+        size_t end = text.find(L'\n', pos);
+        if (end == std::wstring::npos) end = text.size();
+        std::wstring line = text.substr(pos, end - pos);
+        pos = end + 1;
+        if (!line.empty() && line.back() == L'\r') line.pop_back();
+        if (line.empty()) continue;
+        if (last == 0) {
+            last = std::max(1, _wtoi(line.c_str()));
+            continue;
+        }
+        std::vector<std::wstring> f;
+        size_t s = 0;
+        for (;;) {
+            const size_t tab = line.find(L'\t', s);
+            f.push_back(line.substr(
+                s, tab == std::wstring::npos ? std::wstring::npos : tab - s));
+            if (tab == std::wstring::npos) break;
+            s = tab + 1;
+        }
+        if (f.size() < 6 || !WhSafeId(f[0]) || !WhSafeExt(f[4]) ||
+            !WhSafeThumbName(f[5]) || !WhSafeUrl(f[2]) || !WhSafeUrl(f[3])) {
+            continue;
+        }
+        WhItem it;
+        it.id = f[0];
+        it.title = f[1];
+        it.thumbUrl = f[2];
+        it.full = f[3];
+        it.ext = f[4];
+        it.thumb = thumbDir + L"\\" + f[5];
+        items.push_back(std::move(it));
+    }
+    if (items.empty()) return false;
+    *out = std::move(items);
+    *lastPage = last;
+    return true;
+}
+
+void WhSaveBatch(const std::wstring& file,
+                 const std::vector<WhItem>& items,
+                 int lastPage) {
+    std::wstring dir = file;
+    const size_t slash = dir.find_last_of(L'\\');
+    if (slash != std::wstring::npos) {
+        dir.resize(slash);
+        SHCreateDirectoryExW(nullptr, dir.c_str(), nullptr);
+    }
+    std::wstring t = std::to_wstring(lastPage) + L"\n";
+    for (const WhItem& it : items) {
+        const size_t sl = it.thumb.find_last_of(L'\\');
+        t += it.id + L"\t" + it.title + L"\t" + it.thumbUrl + L"\t" + it.full +
+             L"\t" + it.ext + L"\t" +
+             (sl == std::wstring::npos ? it.thumb : it.thumb.substr(sl + 1)) +
+             L"\n";
+    }
+    std::string u8;
+    const int n = WideCharToMultiByte(CP_UTF8, 0, t.c_str(), (int)t.size(),
+                                      nullptr, 0, nullptr, nullptr);
+    if (n > 0) {
+        u8.resize(n);
+        WideCharToMultiByte(CP_UTF8, 0, t.c_str(), (int)t.size(), &u8[0], n,
+                            nullptr, nullptr);
+        WhWriteFile(file, u8);
+    }
+}
+
+struct WhThumbShared {
+    std::vector<WhItem>* items = nullptr;
+    std::atomic<int> next{0};
+    std::atomic<int> okCount{0};
+    std::atomic<int> badCount{0};
+};
+
+DWORD WINAPI WhThumbWorker(LPVOID parameter) {
+    auto* s = (WhThumbShared*)parameter;
+    HINTERNET ses = WhOpenSession();
+    if (ses) {
+        for (;;) {
+            if (g_unloading) break;
+            // The server is not answering: stop instead of waiting for every
+            // picture to time out.
+            if (s->badCount >= 8 && s->okCount == 0) break;
+            const int i = s->next++;
+            if (i >= (int)s->items->size()) break;
+            WhItem& it = (*s->items)[i];
+            if (WhFileOk(it.thumb)) {
+                WhTouch(it.thumb);
+                s->okCount++;
+                g_whThumbDone++;
+                continue;
+            }
+            std::string body;
+            DWORD st = 0;
+            if (WhHttpGet(ses, it.thumbUrl, L"", &body, &st) && !body.empty() &&
+                WhWriteFile(it.thumb, body)) {
+                s->okCount++;
+            } else if (++s->badCount == 1) {
+                Wh_Log(L"Wallhaven: a picture download failed (HTTP %lu); "
+                       L"more failures stop this batch",
+                       st);
+            }
+            g_whThumbDone++;
+        }
+        WinHttpCloseHandle(ses);
+    }
+    return 0;
+}
+
+struct WhScanJob {
+    WhConfig cfg;
+    int pageStart = 1;
+    int gen = 0;
+    std::wstring sig, seed;
+};
+
+DWORD WINAPI WhScanThread(LPVOID parameter) {
+    std::unique_ptr<WhScanJob> job((WhScanJob*)parameter);
+    const double scanT0 = NowSeconds();
+    std::vector<WhItem> items;
+    int lastPage = 1;
+    int firstPage = std::max(1, job->pageStart);
+    bool failed = false;
+
+    const std::wstring root = ModCacheRoot() + L"\\wallhaven";
+    const std::wstring thumbDir = root + L"\\" + job->cfg.thumbs;
+    SHCreateDirectoryExW(nullptr, thumbDir.c_str(), nullptr);
+    WhCleanCache(root, job->cfg.cacheDays);
+    const std::wstring seed = job->seed;
+    const bool fromCache = WhLoadBatch(WhBatchPath(root, job->sig, firstPage),
+                                       job->cfg.cacheDays, thumbDir, &items,
+                                       &lastPage);
+
+    HINTERNET ses = fromCache ? nullptr : WhOpenSession();
+    if (fromCache) {
+        // (this batch is cached: no request to wallhaven.cc)
+    } else if (!ses) {
+        failed = true;
+    } else {
+        const std::wstring headers = L"X-API-Key: " + job->cfg.key + L"\r\n";
+        for (int k = 0; k < job->cfg.pages && !g_unloading; k++) {
+            const int page = firstPage + k;
+            if (k > 0 && page > lastPage) break;
+            std::string body;
+            DWORD status = 0;
+            if (!WhHttpGet(ses, WhBuildUrl(job->cfg, page, seed), headers,
+                           &body, &status)) {
+                Wh_Log(L"Wallhaven: request failed (HTTP %lu)%s", status,
+                       status == 401   ? L" - the API key was refused"
+                       : status == 429 ? L" - too many requests, wait a minute"
+                                       : L"");
+                failed = true;
+                break;
+            }
+            const size_t before = items.size();
+            WhParse(WhUtf8(body), thumbDir, job->cfg.thumbs, &items,
+                    &lastPage);
+            if (k == 0 && items.empty() && page > 1) {
+                // Past the last page: start again at page 1.
+                firstPage = 1;
+                lastPage = 1;
+                k = -1;
+                continue;
+            }
+            if (items.size() == before) break;
+        }
+        WinHttpCloseHandle(ses);
+    }
+
+    if (!items.empty() && !g_unloading) {
+        Wh_Log(L"Wallhaven: search took %.1f s, now loading %d pictures",
+               NowSeconds() - scanT0, (int)items.size());
+        g_whThumbTotal = (int)items.size();
+        g_whThumbDone = 0;
+        g_whStage = 2;
+        WhThumbShared shared;
+        shared.items = &items;
+        HANDLE threads[4];
+        int started = 0;
+        for (int i = 0; i < 4; i++) {
+            HANDLE th =
+                RawCreateThread(nullptr, 0, WhThumbWorker, &shared, 0, nullptr);
+            if (th) threads[started++] = th;
+        }
+        if (!started) {
+            WhThumbWorker(&shared);
+        } else {
+            WaitForMultipleObjects((DWORD)started, threads, TRUE, INFINITE);
+            for (int i = 0; i < started; i++) CloseHandle(threads[i]);
+        }
+        if (shared.okCount == 0 && shared.badCount > 0) {
+            failed = true;  // not one picture could be loaded
+        }
+    }
+
+    if (!fromCache && !failed && !items.empty() && !g_unloading) {
+        WhSaveBatch(WhBatchPath(root, job->sig, firstPage), items, lastPage);
+    }
+
+    g_whStage = 0;
+    Wh_Log(L"Wallhaven: finished after %.1f s%s", NowSeconds() - scanT0,
+           failed ? L" (failed)" : L"");
+    if (!g_unloading && job->gen == g_whGen) {
+        Wh_Log(L"Wallhaven: %d wallpapers loaded (page %d of %d)%s",
+               (int)items.size(), firstPage, lastPage,
+               failed ? L", with errors" : L"");
+        const bool got = !items.empty();
+        AcquireSRWLockExclusive(&g_whLock);
+        if (got) g_whList = std::move(items);
+        ReleaseSRWLockExclusive(&g_whLock);
+        if (got) {
+            g_whPage = firstPage;
+            g_whLast = lastPage;
+            ++g_whSerial;
+        }
+        g_whFailed = failed || !got;
+        g_whReady = true;
+    }
+    g_whScanning = false;
+    if (!g_unloading && g_hwnd) {
+        PostMessage(g_hwnd, WM_APP_WHSCAN, 0, 0);
+    }
+    g_threads--;
+    return 0;
+}
+
+// Main thread only. Does nothing while a search is already running.
+void WhStartScan(int pageStart) {
+    if (g_unloading || !WhAvailable() || g_whScanning.exchange(true)) {
+        return;
+    }
+    g_whScanStart = NowSeconds();
+    g_whStage = 1;
+    g_whThumbDone = 0;
+    g_whThumbTotal = 0;
+    g_threads++;
+    if (pageStart == 1 && !g_whReady) {
+        // first load (or after a settings change): continue at the batch you were on
+        pageStart = std::max(1, UserGetInt(L"lastWhPage", 1));
+    }
+    auto* job = new WhScanJob{g_cfg.wh, pageStart, g_whGen.load(),
+                              WhSig(g_cfg.wh), WhSeed(g_cfg.wh)};
+    HANDLE thread = CreateThread(nullptr, 0, WhScanThread, job, 0, nullptr);
+    if (thread) {
+        CloseHandle(thread);
+    } else {
+        g_threads--;
+        g_whScanning = false;
+        delete job;
+    }
+}
+
+// false = nothing loaded yet. Pictures whose thumbnail failed are left out.
+bool WhSnapshot(std::vector<WhItem>* out) {
+    AcquireSRWLockShared(&g_whLock);
+    const bool ready = g_whReady;
+    if (ready) *out = g_whList;
+    ReleaseSRWLockShared(&g_whLock);
+    if (ready) {
+        out->erase(std::remove_if(out->begin(), out->end(),
+                                  [](const WhItem& it) {
+                                      return !WhFileOk(it.thumb);
+                                  }),
+                   out->end());
+    }
+    return ready;
+}
+
+// Main thread: the settings changed. The loaded batch is only dropped when
+// the search itself changed (filters, sorting, pages...), not for the
+// download folder, the cache days or the key.
+void WhApplySettings() {
+    const std::wstring sig = WhSig(g_cfg.wh);
+    const bool changed = sig != g_whSigNow;
+    g_whSigNow = sig;
+    if (!WhAvailable()) {
+        ++g_whGen;
+        AcquireSRWLockExclusive(&g_whLock);
+        g_whList.clear();
+        g_whReady = false;
+        ReleaseSRWLockExclusive(&g_whLock);
+        if (g_whMode) {
+            g_whMode = false;
+            UserSetInt(L"pickedWeMode", 0);
+        }
+        g_whSwitchPending = false;
+        g_whReopen = false;
+        g_whSwapWanted = false;
+        return;
+    }
+    if (!changed) {
+        return;
+    }
+    ++g_whGen;
+    AcquireSRWLockExclusive(&g_whLock);
+    g_whList.clear();
+    g_whReady = false;
+    ReleaseSRWLockExclusive(&g_whLock);
+    UserSetInt(L"lastWhPage", 1);
+    g_whNote.clear();
+    if (WhPickerShowsOnlineBatch()) {
+        g_whSwapWanted = true;  // the open picker gets the new results
+        g_whNavSerial = g_whSerial;
+    }
+    if (g_whScanning) {
+        g_whRescan = true;
+    } else if (g_whMode || g_whSwitchPending || g_whReopen || g_whSwapWanted) {
+        WhStartScan(1);
+    }
+}
+
+// Main thread only.
+std::wstring WhDownloadFolder() {
+    std::wstring f = g_cfg.wh.folder;
+    while (!f.empty() && (f.back() == L'\\' || f.back() == L'/')) f.pop_back();
+    if (f.empty()) {
+        wchar_t pics[MAX_PATH] = {};
+        if (SUCCEEDED(SHGetFolderPathW(nullptr, CSIDL_MYPICTURES, nullptr,
+                                       SHGFP_TYPE_CURRENT, pics))) {
+            f = std::wstring(pics) + L"\\Wallhaven";
+        } else {
+            f = L"C:\\Wallhaven";
+        }
+    }
+    return f;
+}
+
+// Where the full picture is (or will be) saved. Main thread only.
+std::wstring WhLocalPath(const WhItem& it) {
+    if (!it.local.empty()) {
+        return it.local;  // already downloaded
+    }
+    return WhDownloadFolder() + L"\\wallhaven-" + it.id + it.ext;
+}
+
+// The index of the Wallhaven picture that is the wallpaper now (or the last
+// one set), -1 if none.
+int WhCurrentIndex(const std::vector<WhItem>& items, const RECT& monitor) {
+    std::wstring id;
+    const std::wstring cur = CurrentWallpaperPath(monitor);
+    if (!cur.empty()) {
+        std::wstring name = PathFindFileName(cur.c_str());
+        const size_t dot = name.find_last_of(L'.');
+        if (dot != std::wstring::npos) name.resize(dot);
+        if (name.rfind(L"wallhaven-", 0) == 0) id = name.substr(10);
+    }
+    for (int pass = 0; pass < 2; pass++) {
+        const std::wstring& want = pass == 0 ? id : g_lastWhId;
+        if (want.empty()) continue;
+        for (size_t i = 0; i < items.size(); i++) {
+            if (_wcsicmp(items[i].id.c_str(), want.c_str()) == 0) {
+                return (int)i;
+            }
+        }
+    }
+    return -1;
+}
+
+struct WhApplyJob {
+    WhItem item;
+    std::wstring file;
+    std::wstring subject;
+};
+
+DWORD WINAPI WhApplyThread(LPVOID parameter) {
+    std::unique_ptr<WhApplyJob> job((WhApplyJob*)parameter);
+    bool ok = WhFileOk(job->file);
+    if (!ok && !g_unloading) {
+        std::wstring dir = job->file;
+        const size_t slash = dir.find_last_of(L'\\');
+        if (slash != std::wstring::npos) {
+            dir.resize(slash);
+            SHCreateDirectoryExW(nullptr, dir.c_str(), nullptr);
+        }
+        HINTERNET ses = WhOpenSession();
+        if (ses) {
+            std::string body;
+            DWORD status = 0;
+            ok = WhHttpGet(ses, job->item.full, L"", &body, &status) &&
+                 !body.empty() && WhWriteFile(job->file, body);
+            WinHttpCloseHandle(ses);
+            if (!ok) {
+                Wh_Log(L"Wallhaven: could not download %s (HTTP %lu)",
+                       job->item.id.c_str(), status);
+            }
+        }
+    }
+    if (ok && !g_unloading && g_hwnd) {
+        auto* done = new WhApplied{job->item.id, job->file, job->subject};
+        if (!PostMessage(g_hwnd, WM_APP_WHAPPLY, 0, (LPARAM)done)) {
+            delete done;
+        }
+    }
+    g_threads--;
+    return 0;
+}
+
+// Main thread: downloads the full picture (if it isn't there yet), then the
+// main thread sets it with the Images transition.
+void WhStartApply(const WhItem& item, const std::wstring& subject) {
+    if (g_unloading) return;
+    g_threads++;
+    auto* job = new WhApplyJob{item, WhLocalPath(item), subject};
+    HANDLE thread = CreateThread(nullptr, 0, WhApplyThread, job, 0, nullptr);
+    if (thread) {
+        CloseHandle(thread);
+    } else {
+        g_threads--;
+        delete job;
+    }
+}
+
+// ---------------------------------------------------------------------------
 // Windows' wallpaper of a monitor
 // ---------------------------------------------------------------------------
 
@@ -1492,6 +2882,1434 @@ std::wstring CurrentWallpaperPath(const RECT& monitor) {
         CoTaskMemFree(path);
     }
     return result;
+}
+
+// ===========================================================================
+// Video wallpaper
+//
+// Idle until a video is applied (or one was applied in an earlier session):
+// no thread, no D3D device, no Media Foundation before that, and everything
+// is freed again when the video stops. It runs on its own thread inside this
+// tool process; its windows are children of the desktop's WorkerW window.
+//
+// The Media Foundation media engine + D3D11 swap chain technique follows the
+// "Live Video Wallpaper" mod by AKS HAY (https://github.com/sysakshay, GPL-3.0).
+// ===========================================================================
+
+constexpr UINT kVwMsgStart = WM_APP + 101;     // (thread messages)
+constexpr UINT kVwMsgStop = WM_APP + 102;
+constexpr UINT kVwMsgEngine = WM_APP + 103;
+constexpr UINT kVwMsgSettings = WM_APP + 104;
+constexpr PCWSTR kVwSurfaceClass = L"FastWallpaperVideoSurface";
+
+std::atomic<DWORD> g_vwThreadId{0};
+std::atomic<int> g_vwActive{0};  // monitors playing a video right now
+SRWLOCK g_vwLock = SRWLOCK_INIT;      // starting the thread
+SRWLOCK g_vwInfoLock = SRWLOCK_INIT;  // g_vwInfoPath / g_vwInfoMask
+std::wstring g_vwInfoPath;
+unsigned g_vwInfoMask = 0;  // bit n = monitor n plays g_vwInfoPath
+
+bool VwIsActive() {
+    return g_vwActive.load() > 0;
+}
+
+// ---- Posters: a still of the video (for transitions and the Windows wallpaper)
+
+std::wstring VwPosterPathFor(const std::wstring& video) {
+    WIN32_FILE_ATTRIBUTE_DATA a{};
+    if (!GetFileAttributesEx(video.c_str(), GetFileExInfoStandard, &a)) {
+        return L"";
+    }
+    const std::wstring cacheRoot = ModCacheRoot();
+    unsigned long long h = 1469598103934665603ull;
+    auto mix = [&](unsigned long long v) {
+        h ^= v;
+        h *= 1099511628211ull;
+    };
+    for (wchar_t ch : video) {
+        mix((unsigned long long)towlower(ch));
+    }
+    mix(a.ftLastWriteTime.dwLowDateTime);
+    mix(a.ftLastWriteTime.dwHighDateTime);
+    mix(a.nFileSizeLow);
+    wchar_t name[40];
+    swprintf_s(name, L"\\%016llx.jpg", h);
+    return cacheRoot + L"\\posters" + name;
+}
+
+// Makes (once, then cached) a JPEG still of the video from Windows' own
+// thumbnail. Empty if Windows can't make a thumbnail for it.
+std::wstring VwMakePoster(const std::wstring& video, SIZE want) {
+    const std::wstring out = VwPosterPathFor(video);
+    if (out.empty()) {
+        return L"";
+    }
+    if (PathFileExists(out.c_str())) {
+        return out;
+    }
+    std::wstring dir = out;
+    dir.resize(dir.find_last_of(L'\\'));
+    SHCreateDirectoryExW(nullptr, dir.c_str(), nullptr);
+
+    ComPtr<IShellItemImageFactory> images;
+    if (FAILED(SHCreateItemFromParsingName(
+            video.c_str(), nullptr, IID_PPV_ARGS(images.GetAddressOf())))) {
+        return L"";
+    }
+    HBITMAP hbm = nullptr;
+    if (FAILED(images->GetImage(want, SIIGBF_BIGGERSIZEOK | SIIGBF_THUMBNAILONLY,
+                                &hbm)) ||
+        !hbm) {
+        return L"";
+    }
+    ComPtr<IWICImagingFactory> wic;
+    ComPtr<IWICBitmap> bmp;
+    const bool ok =
+        SUCCEEDED(CoCreateInstance(CLSID_WICImagingFactory, nullptr,
+                                   CLSCTX_INPROC_SERVER,
+                                   IID_PPV_ARGS(wic.GetAddressOf()))) &&
+        SUCCEEDED(wic->CreateBitmapFromHBITMAP(hbm, nullptr,
+                                               WICBitmapIgnoreAlpha,
+                                               bmp.GetAddressOf()));
+    DeleteObject(hbm);
+    if (!ok) {
+        return L"";
+    }
+    UINT w = 0, h = 0;
+    ComPtr<IWICBitmapSource> rgb;
+    if (FAILED(bmp->GetSize(&w, &h)) || !w || !h ||
+        FAILED(WICConvertBitmapSource(GUID_WICPixelFormat24bppBGR, bmp.Get(),
+                                      rgb.GetAddressOf()))) {
+        return L"";
+    }
+    const std::wstring tmp = out + L".part";
+    bool saved = false;
+    {
+        ComPtr<IWICStream> stream;
+        ComPtr<IWICBitmapEncoder> encoder;
+        ComPtr<IWICBitmapFrameEncode> frame;
+        WICPixelFormatGUID format = GUID_WICPixelFormat24bppBGR;
+        saved =
+            SUCCEEDED(wic->CreateStream(stream.GetAddressOf())) &&
+            SUCCEEDED(stream->InitializeFromFilename(tmp.c_str(),
+                                                     GENERIC_WRITE)) &&
+            SUCCEEDED(wic->CreateEncoder(GUID_ContainerFormatJpeg, nullptr,
+                                         encoder.GetAddressOf())) &&
+            SUCCEEDED(encoder->Initialize(stream.Get(),
+                                          WICBitmapEncoderNoCache)) &&
+            SUCCEEDED(encoder->CreateNewFrame(frame.GetAddressOf(), nullptr)) &&
+            SUCCEEDED(frame->Initialize(nullptr)) &&
+            SUCCEEDED(frame->SetSize(w, h)) &&
+            SUCCEEDED(frame->SetPixelFormat(&format)) &&
+            SUCCEEDED(frame->WriteSource(rgb.Get(), nullptr)) &&
+            SUCCEEDED(frame->Commit()) && SUCCEEDED(encoder->Commit());
+    }
+    if (!saved ||
+        !MoveFileExW(tmp.c_str(), out.c_str(), MOVEFILE_REPLACE_EXISTING)) {
+        DeleteFileW(tmp.c_str());
+        return L"";
+    }
+    return out;
+}
+
+// ---- Monitors
+
+BOOL CALLBACK VwMonProc(HMONITOR, HDC, LPRECT rect, LPARAM param) {
+    ((std::vector<RECT>*)param)->push_back(*rect);
+    return TRUE;
+}
+
+// Same numbering as MonitorIndexOf (the order EnumDisplayMonitors gives).
+bool VwMonitorRect(int index, RECT* out) {
+    std::vector<RECT> all;
+    EnumDisplayMonitors(nullptr, nullptr, VwMonProc, (LPARAM)&all);
+    if (index < 0 || index >= (int)all.size()) {
+        return false;
+    }
+    *out = all[index];
+    return true;
+}
+
+int VwMonitorIndexOf(const RECT& rect) {
+    std::vector<RECT> all;
+    EnumDisplayMonitors(nullptr, nullptr, VwMonProc, (LPARAM)&all);
+    for (size_t i = 0; i < all.size(); i++) {
+        if (EqualRect(&all[i], &rect)) {
+            return (int)i;
+        }
+    }
+    return -1;
+}
+
+// The video playing on a monitor (empty if none). Costs nothing when no video
+// is active.
+std::wstring VwPlayingPathFor(const RECT& monitor) {
+    if (g_vwActive.load() <= 0) {
+        return L"";
+    }
+    const int index = VwMonitorIndexOf(monitor);
+    std::wstring path;
+    AcquireSRWLockShared(&g_vwInfoLock);
+    if (index >= 0 && index < 31 && (g_vwInfoMask & (1u << index))) {
+        path = g_vwInfoPath;
+    }
+    ReleaseSRWLockShared(&g_vwInfoLock);
+    return path;
+}
+
+// What the picker / next / previous should treat as "the current wallpaper".
+std::wstring SelectedPathFor(const RECT& monitor) {
+    std::wstring video = VwPlayingPathFor(monitor);
+    return video.empty() ? CurrentWallpaperPath(monitor) : video;
+}
+
+// ---- Media engine callback (runs on a Media Foundation thread)
+
+class VwNotify : public IMFMediaEngineNotify {
+public:
+    explicit VwNotify(DWORD threadId) : refs(1), tid(threadId) {}
+    virtual ~VwNotify() = default;
+    STDMETHODIMP QueryInterface(REFIID riid, void** ppv) override {
+        if (!ppv) {
+            return E_POINTER;
+        }
+        if (riid == IID_IUnknown || riid == __uuidof(IMFMediaEngineNotify)) {
+            *ppv = static_cast<IMFMediaEngineNotify*>(this);
+            AddRef();
+            return S_OK;
+        }
+        *ppv = nullptr;
+        return E_NOINTERFACE;
+    }
+    STDMETHODIMP_(ULONG) AddRef() override { return InterlockedIncrement(&refs); }
+    STDMETHODIMP_(ULONG) Release() override {
+        ULONG c = InterlockedDecrement(&refs);
+        if (c == 0) {
+            delete this;
+        }
+        return c;
+    }
+    STDMETHODIMP EventNotify(DWORD event, DWORD_PTR param1, DWORD) override {
+        if (event == MF_MEDIA_ENGINE_EVENT_CANPLAY ||
+            event == MF_MEDIA_ENGINE_EVENT_LOADEDMETADATA ||
+            event == MF_MEDIA_ENGINE_EVENT_ERROR) {
+            PostThreadMessage(tid, kVwMsgEngine, (WPARAM)event, (LPARAM)param1);
+        }
+        return S_OK;
+    }
+
+private:
+    volatile LONG refs;
+    DWORD tid;
+};
+
+// ---- State (touched only by the video thread)
+
+struct VwSurface {
+    HWND hwnd = nullptr;
+    int monitor = 0;
+    RECT rect{};
+    SIZE size{};
+    bool shown = false;
+    ComPtr<IDXGISwapChain1> swap;
+    ComPtr<ID3D11Texture2D> target;  // what the engine draws into
+    ComPtr<ID3D11RenderTargetView> rtv;
+};
+
+struct VwState {
+    ComPtr<ID3D11Device> dev;
+    ComPtr<ID3D11DeviceContext> ctx;
+    ComPtr<IMFDXGIDeviceManager> mgr;
+    ComPtr<IMFMediaEngine> engine;
+    UINT token = 0;
+    std::vector<VwSurface> surfaces;
+    std::wstring path;
+    HANDLE timer = nullptr;  // high-resolution waitable timer: the frame poll
+    UINT_PTR watch = 0;      // 250 ms housekeeping timer
+    bool timerOn = false;
+    int timerMs = 0;
+    bool canPlay = false, needFirst = false, playing = false;
+    bool covered = false, onBattery = false, locked = false;
+    DWORD videoW = 0, videoH = 0;
+    DWORD loadTick = 0, lastFrameTick = 0;
+    double lastPresentAt = 0;
+    int loadRetries = 0;
+    int watchTicks = 0;
+    int noHostTries = 0;
+    bool suspended = false;   // engine / device / windows released while paused
+    DWORD pausedSince = 0;    // tick when the current pause began
+    DWORD lastWatchTick = 0;  // for detecting a resume from sleep
+    DWORD resumeUntil = 0;    // hold the video paused until this tick
+};
+[[clang::no_destroy]] VwState g_vw;
+
+LRESULT CALLBACK VwSurfaceProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
+    switch (msg) {
+        case WM_NCHITTEST:
+            return HTTRANSPARENT;
+        case WM_MOUSEACTIVATE:
+            return MA_NOACTIVATEANDEAT;
+        case WM_ERASEBKGND:
+            return 1;
+        case WM_PAINT: {
+            PAINTSTRUCT ps;
+            BeginPaint(hwnd, &ps);
+            EndPaint(hwnd, &ps);
+            return 0;
+        }
+    }
+    return DefWindowProcW(hwnd, msg, wParam, lParam);
+}
+
+// ---- The desktop window we live in
+
+BOOL CALLBACK VwEnumHost(HWND hwnd, LPARAM lParam) {
+    if (FindWindowExW(hwnd, nullptr, L"SHELLDLL_DefView", nullptr)) {
+        // Classic layout: the WorkerW right behind the one holding the icons.
+        *reinterpret_cast<HWND*>(lParam) =
+            FindWindowExW(nullptr, hwnd, L"WorkerW", nullptr);
+        return FALSE;
+    }
+    return TRUE;
+}
+
+HWND VwFindHost() {
+    HWND progman = FindWindowW(L"Progman", nullptr);
+    if (!progman) {
+        return nullptr;
+    }
+    for (int pass = 0; pass < 2; pass++) {
+        HWND host = nullptr;
+        EnumWindows(VwEnumHost, (LPARAM)&host);
+        if (host) {
+            return host;
+        }
+        // Newer layout: a WorkerW child of Progman without the icon view.
+        for (HWND w = nullptr;
+             (w = FindWindowExW(progman, w, L"WorkerW", nullptr)) != nullptr;) {
+            if (!FindWindowExW(w, nullptr, L"SHELLDLL_DefView", nullptr)) {
+                return w;
+            }
+        }
+        if (pass == 0) {
+            DWORD_PTR result = 0;  // ask the shell to create the WorkerW
+            SendMessageTimeoutW(progman, 0x052C, 0, 0, SMTO_NORMAL, 1000,
+                                &result);
+        }
+    }
+    return nullptr;
+}
+
+// ---- Bookkeeping shared with the rest of the mod
+
+void VwWatchEnable(bool on) {
+    VwState& S = g_vw;
+    extern VOID CALLBACK VwWatchProc(HWND, UINT, UINT_PTR, DWORD);
+    if (on && !S.watch) {
+        S.lastWatchTick = 0;  // a fresh start is not a resume from sleep
+        S.resumeUntil = 0;
+        S.watch = SetTimer(nullptr, 0, 250, VwWatchProc);
+    } else if (!on && S.watch) {
+        KillTimer(nullptr, S.watch);
+        S.watch = 0;
+        S.lastWatchTick = 0;
+        S.resumeUntil = 0;
+    }
+}
+
+void VwPublish(bool persist) {
+    VwState& S = g_vw;
+    unsigned mask = 0;
+    for (const VwSurface& s : S.surfaces) {
+        if (s.monitor >= 0 && s.monitor < 31) {
+            mask |= 1u << s.monitor;
+        }
+    }
+    AcquireSRWLockExclusive(&g_vwInfoLock);
+    g_vwInfoPath = S.path;
+    g_vwInfoMask = mask;
+    ReleaseSRWLockExclusive(&g_vwInfoLock);
+    g_vwActive = (int)S.surfaces.size();
+    if (persist) {
+        UserSetString(L"vwPath", S.path.c_str());
+        UserSetInt(L"vwMask", (int)mask);
+    }
+    VwWatchEnable(!S.surfaces.empty());
+}
+
+// ---- Device and media engine
+
+std::wstring VwUrl(const std::wstring& path) {
+    wchar_t buf[2084] = {};
+    DWORD len = ARRAYSIZE(buf);
+    if (SUCCEEDED(UrlCreateFromPathW(path.c_str(), buf, &len, 0))) {
+        return buf;
+    }
+    std::wstring url = L"file:///";
+    for (wchar_t c : path) {
+        url += c == L'\\' ? L'/' : c;
+    }
+    return url;
+}
+
+void VwApplyAudio() {
+    VwState& S = g_vw;
+    if (S.engine) {
+        S.engine->SetMuted(g_vwMuted.load() ? TRUE : FALSE);
+        S.engine->SetVolume(g_vwVolume.load() / 100.0);
+    }
+}
+
+bool VwInitDevice() {
+    VwState& S = g_vw;
+    D3D_FEATURE_LEVEL level;
+    HRESULT hr = E_FAIL;
+    for (UINT flags : {(UINT)(D3D11_CREATE_DEVICE_BGRA_SUPPORT |
+                              D3D11_CREATE_DEVICE_VIDEO_SUPPORT),
+                       (UINT)D3D11_CREATE_DEVICE_BGRA_SUPPORT}) {
+        hr = D3D11CreateDevice(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr, flags,
+                               nullptr, 0, D3D11_SDK_VERSION,
+                               S.dev.ReleaseAndGetAddressOf(), &level,
+                               S.ctx.ReleaseAndGetAddressOf());
+        if (SUCCEEDED(hr)) {
+            break;
+        }
+    }
+    if (FAILED(hr)) {
+        Wh_Log(L"Video wallpaper: D3D11CreateDevice failed, hr=0x%08lX",
+               (unsigned long)hr);
+        return false;
+    }
+    // Media Foundation uses the device from its own threads.
+    ComPtr<ID3D10Multithread> multithread;
+    if (SUCCEEDED(S.dev->QueryInterface(
+            __uuidof(ID3D10Multithread), (void**)multithread.GetAddressOf()))) {
+        multithread->SetMultithreadProtected(TRUE);
+    }
+    if (FAILED(MFCreateDXGIDeviceManager(&S.token, S.mgr.ReleaseAndGetAddressOf())) ||
+        FAILED(S.mgr->ResetDevice(S.dev.Get(), S.token))) {
+        Wh_Log(L"Video wallpaper: DXGI device manager failed");
+        return false;
+    }
+    return true;
+}
+
+bool VwInitEngine() {
+    VwState& S = g_vw;
+    ComPtr<IMFAttributes> attrs;
+    if (FAILED(MFCreateAttributes(attrs.GetAddressOf(), 3))) {
+        return false;
+    }
+    ComPtr<VwNotify> notify;
+    notify.Attach(new VwNotify(GetCurrentThreadId()));
+    if (FAILED(attrs->SetUnknown(MF_MEDIA_ENGINE_CALLBACK, notify.Get())) ||
+        FAILED(attrs->SetUnknown(MF_MEDIA_ENGINE_DXGI_MANAGER, S.mgr.Get())) ||
+        FAILED(attrs->SetUINT32(MF_MEDIA_ENGINE_VIDEO_OUTPUT_FORMAT,
+                                DXGI_FORMAT_B8G8R8A8_UNORM))) {
+        return false;
+    }
+    ComPtr<IMFMediaEngineClassFactory> factory;
+    HRESULT hr = CoCreateInstance(CLSID_MFMediaEngineClassFactory, nullptr,
+                                  CLSCTX_INPROC_SERVER,
+                                  IID_PPV_ARGS(factory.GetAddressOf()));
+    if (SUCCEEDED(hr)) {
+        hr = factory->CreateInstance(0, attrs.Get(),
+                                     S.engine.ReleaseAndGetAddressOf());
+    }
+    if (FAILED(hr)) {
+        Wh_Log(L"Video wallpaper: media engine failed, hr=0x%08lX",
+               (unsigned long)hr);
+        return false;
+    }
+    S.engine->SetLoop(TRUE);
+    VwApplyAudio();
+    return true;
+}
+
+bool VwEnsurePipeline() {
+    VwState& S = g_vw;
+    if (S.engine && S.dev) {
+        return true;
+    }
+    S.engine.Reset();
+    if (VwInitDevice() && VwInitEngine()) {
+        return true;
+    }
+    S.engine.Reset();
+    S.mgr.Reset();
+    S.ctx.Reset();
+    S.dev.Reset();
+    return false;
+}
+
+void VwSetTimer(bool on);
+
+void VwReleaseSurface(VwSurface& s) {
+    s.rtv.Reset();
+    s.target.Reset();
+    s.swap.Reset();
+    if (s.hwnd) {
+        if (IsWindow(s.hwnd)) {
+            DestroyWindow(s.hwnd);
+        }
+        s.hwnd = nullptr;
+    }
+    s.shown = false;
+}
+
+// Frees the engine, the windows and the device (the path is kept).
+void VwReleaseAll() {
+    VwState& S = g_vw;
+    VwSetTimer(false);
+    if (S.engine) {
+        S.engine->Shutdown();
+    }
+    S.engine.Reset();
+    for (VwSurface& s : S.surfaces) {
+        VwReleaseSurface(s);
+    }
+    S.surfaces.clear();
+    if (S.ctx) {
+        S.ctx->ClearState();
+        S.ctx->Flush();
+    }
+    S.ctx.Reset();
+    S.mgr.Reset();
+    S.dev.Reset();
+    S.canPlay = S.needFirst = S.playing = false;
+    S.covered = S.locked = false;
+    S.suspended = false;
+    S.pausedSince = 0;
+    S.videoW = S.videoH = 0;
+    S.lastFrameTick = S.loadTick = 0;
+}
+
+bool VwLoadSource() {
+    VwState& S = g_vw;
+    S.canPlay = false;
+    S.playing = false;
+    S.needFirst = true;
+    S.videoW = S.videoH = 0;
+    S.lastFrameTick = 0;
+    S.loadTick = GetTickCount();
+    VwSetTimer(false);
+    BSTR url = SysAllocString(VwUrl(S.path).c_str());
+    if (!url) {
+        return false;
+    }
+    const HRESULT hr = S.engine->SetSource(url);
+    SysFreeString(url);
+    if (FAILED(hr)) {
+        Wh_Log(L"Video wallpaper: SetSource failed for %s, hr=0x%08lX",
+               S.path.c_str(), (unsigned long)hr);
+        return false;
+    }
+    Wh_Log(L"Video wallpaper: loading %s", S.path.c_str());
+    return true;
+}
+
+// ---- Surfaces: one window + swap chain per monitor
+
+bool VwBuildSurface(VwSurface& s, HWND host) {
+    VwState& S = g_vw;
+    RECT r;
+    if (!S.dev || !VwMonitorRect(s.monitor, &r)) {
+        return false;
+    }
+    if (!host) {
+        // No desktop host yet (shell still starting): wait a while before
+        // falling back to a plain top-level window.
+        if (++S.noHostTries < 15) {
+            return false;
+        }
+    } else {
+        S.noHostTries = 0;
+    }
+    // A child window must have the same DPI awareness as its parent.
+    DPI_AWARENESS_CONTEXT oldContext = nullptr;
+    if (host) {
+        DPI_AWARENESS_CONTEXT hostContext = GetWindowDpiAwarenessContext(host);
+        if (hostContext) {
+            oldContext = SetThreadDpiAwarenessContext(hostContext);
+        }
+    }
+    POINT pos{r.left, r.top};
+    if (host) {
+        ScreenToClient(host, &pos);
+    }
+    const int w = r.right - r.left, h = r.bottom - r.top;
+    const DWORD style = (host ? WS_CHILD : WS_POPUP) | WS_CLIPSIBLINGS | WS_DISABLED;
+    const DWORD exStyle =
+        WS_EX_TRANSPARENT | WS_EX_NOACTIVATE | (host ? 0 : WS_EX_TOOLWINDOW);
+    HWND hwnd = CreateWindowExW(exStyle, kVwSurfaceClass, L"FastWallpaperVideo",
+                                style, pos.x, pos.y, w, h, host, nullptr,
+                                GetModuleHandle(nullptr), nullptr);
+    if (oldContext) {
+        SetThreadDpiAwarenessContext(oldContext);
+    }
+    if (!hwnd) {
+        Wh_Log(L"Video wallpaper: could not create the window (%lu)", GetLastError());
+        return false;
+    }
+
+    ComPtr<IDXGIDevice> dxgiDevice;
+    ComPtr<IDXGIAdapter> adapter;
+    ComPtr<IDXGIFactory2> factory;
+    ComPtr<IDXGISwapChain1> swap;
+    ComPtr<ID3D11Texture2D> target;
+    ComPtr<ID3D11RenderTargetView> rtv;
+    DXGI_SWAP_CHAIN_DESC1 sd{};
+    sd.Width = w;
+    sd.Height = h;
+    sd.Format = DXGI_FORMAT_B8G8R8A8_UNORM;
+    sd.SampleDesc.Count = 1;
+    sd.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
+    sd.BufferCount = 2;
+    sd.SwapEffect = DXGI_SWAP_EFFECT_FLIP_DISCARD;
+    D3D11_TEXTURE2D_DESC td{};
+    td.Width = w;
+    td.Height = h;
+    td.MipLevels = 1;
+    td.ArraySize = 1;
+    td.Format = DXGI_FORMAT_B8G8R8A8_UNORM;
+    td.SampleDesc.Count = 1;
+    td.Usage = D3D11_USAGE_DEFAULT;
+    td.BindFlags = D3D11_BIND_RENDER_TARGET;
+    const bool ok =
+        SUCCEEDED(S.dev->QueryInterface(IID_PPV_ARGS(dxgiDevice.GetAddressOf()))) &&
+        SUCCEEDED(dxgiDevice->GetAdapter(adapter.GetAddressOf())) &&
+        SUCCEEDED(adapter->GetParent(IID_PPV_ARGS(factory.GetAddressOf()))) &&
+        SUCCEEDED(factory->CreateSwapChainForHwnd(S.dev.Get(), hwnd, &sd, nullptr,
+                                                  nullptr, swap.GetAddressOf())) &&
+        SUCCEEDED(S.dev->CreateTexture2D(&td, nullptr, target.GetAddressOf())) &&
+        SUCCEEDED(S.dev->CreateRenderTargetView(target.Get(), nullptr,
+                                                rtv.GetAddressOf()));
+    if (!ok) {
+        Wh_Log(L"Video wallpaper: swap chain creation failed");
+        DestroyWindow(hwnd);
+        return false;
+    }
+    s.hwnd = hwnd;
+    s.rect = r;
+    s.size = {w, h};
+    s.shown = false;
+    s.swap = swap;
+    s.target = target;
+    s.rtv = rtv;
+    SetWindowPos(hwnd, HWND_BOTTOM, 0, 0, 0, 0,
+                 SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+    Wh_Log(L"Video wallpaper: surface for monitor %d ready (%dx%d, %s)", s.monitor,
+           w, h, host ? L"child of the desktop WorkerW" : L"top-level fallback");
+    return true;
+}
+
+void VwAddSurface(int monitor) {
+    VwState& S = g_vw;
+    RECT r;
+    if (!VwMonitorRect(monitor, &r)) {
+        return;
+    }
+    for (const VwSurface& s : S.surfaces) {
+        if (s.monitor == monitor) {
+            return;
+        }
+    }
+    VwSurface s;
+    s.monitor = monitor;
+    s.rect = r;
+    VwBuildSurface(s, VwFindHost());  // if it fails, the watch timer retries
+    S.surfaces.push_back(std::move(s));
+}
+
+// Once a second: rebuild windows that died (Explorer restart), changed size or
+// moved to another host; keep them at the bottom.
+void VwRepairSurface(VwSurface& s) {
+    RECT r;
+    if (!VwMonitorRect(s.monitor, &r)) {
+        return;
+    }
+    HWND host = VwFindHost();
+    const bool alive = s.hwnd && IsWindow(s.hwnd);
+    const bool sizeChanged =
+        alive && ((r.right - r.left) != s.size.cx || (r.bottom - r.top) != s.size.cy);
+    const bool wrongParent = alive && host && GetParent(s.hwnd) != host;
+    if (!alive || sizeChanged || wrongParent) {
+        VwReleaseSurface(s);
+        VwBuildSurface(s, host);
+        return;
+    }
+    s.rect = r;
+    POINT pos{r.left, r.top};
+    if (host) {
+        ScreenToClient(host, &pos);
+    }
+    SetWindowPos(s.hwnd, HWND_BOTTOM, pos.x, pos.y, 0, 0,
+                 SWP_NOSIZE | SWP_NOACTIVATE);
+}
+
+// ---- Play / pause
+
+bool VwAnyLive() {
+    for (const VwSurface& s : g_vw.surfaces) {
+        if (s.hwnd) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool VwShouldPause() {
+    const VwState& S = g_vw;
+    return S.covered || S.locked || (S.onBattery && g_vwBatteryPause.load()) ||
+           !VwAnyLive() ||
+           (S.resumeUntil && (LONG)(S.resumeUntil - GetTickCount()) > 0);
+}
+
+// The engine is polled twice per target frame; most polls are cheap no-ops.
+void VwSetTimer(bool on) {
+    VwState& S = g_vw;
+    if (!S.timer) {
+        return;
+    }
+    int ms = 0;
+    if (on) {
+        ms = std::max(4, 500 / std::clamp(g_vwFps.load(), 5, 120));
+    }
+    if (on == S.timerOn && ms == S.timerMs) {
+        return;
+    }
+    if (on) {
+        LARGE_INTEGER due;
+        due.QuadPart = -10000LL * ms;
+        SetWaitableTimer(S.timer, &due, ms, nullptr, nullptr, FALSE);
+    } else {
+        CancelWaitableTimer(S.timer);
+    }
+    S.timerOn = on;
+    S.timerMs = ms;
+}
+
+void VwUpdatePlayback() {
+    VwState& S = g_vw;
+    if (!S.engine || !S.canPlay) {
+        VwSetTimer(false);
+        return;
+    }
+    // The very first frame is always shown, even if we start out paused.
+    const bool pause = VwShouldPause() && !(S.needFirst && VwAnyLive());
+    if (pause) {
+        if (S.playing) {
+            S.engine->Pause();
+            S.playing = false;
+        }
+        VwSetTimer(false);
+    } else {
+        if (!S.playing) {
+            S.engine->Play();
+            S.playing = true;
+            S.lastFrameTick = GetTickCount();  // restart the stall clock
+        }
+        VwSetTimer(true);
+    }
+}
+
+void VwOnCanPlay() {
+    VwState& S = g_vw;
+    if (!S.engine) {
+        return;
+    }
+    S.canPlay = true;
+    if (!S.lastFrameTick) {
+        S.lastFrameTick = GetTickCount();
+    }
+    DWORD w = 0, h = 0;
+    if (SUCCEEDED(S.engine->GetNativeVideoSize(&w, &h)) && w && h) {
+        S.videoW = w;
+        S.videoH = h;
+    }
+    VwApplyAudio();
+    VwUpdatePlayback();
+}
+
+// ---- Drawing
+
+// The poster becomes Windows' own wallpaper under the video, so disabling the
+// mod (or an Explorer restart) leaves a still of the video, not an old picture.
+void VwSetStill(const VwSurface& s) {
+    const std::wstring poster = VwPosterPathFor(g_vw.path);
+    if (poster.empty() || !PathFileExists(poster.c_str())) {
+        return;
+    }
+    if (_wcsicmp(CurrentWallpaperPath(s.rect).c_str(), poster.c_str()) != 0) {
+        SetMonitorWallpaper(s.rect, poster.c_str());
+    }
+}
+
+HRESULT VwDrawSurface(VwSurface& s) {
+    VwState& S = g_vw;
+    const int W = s.size.cx, H = s.size.cy;
+    const int fit = g_vwFit.load();
+    MFVideoNormalizedRect src = {0.0f, 0.0f, 1.0f, 1.0f};
+    RECT dest = {0, 0, W, H};
+    bool crop = false;
+    if (S.videoW && S.videoH && W > 0 && H > 0) {
+        const float va = (float)S.videoW / (float)S.videoH;
+        const float wa = (float)W / (float)H;
+        if (fit == 1) {  // cover: crop the video
+            if (va > wa) {
+                const float cw = wa / va;
+                src.left = (1.0f - cw) / 2.0f;
+                src.right = src.left + cw;
+                crop = true;
+            } else if (va < wa) {
+                const float ch = va / wa;
+                src.top = (1.0f - ch) / 2.0f;
+                src.bottom = src.top + ch;
+                crop = true;
+            }
+        } else if (fit == 2) {  // fit: letterbox
+            const float sc = std::min((float)W / S.videoW, (float)H / S.videoH);
+            const int dw = (int)(S.videoW * sc), dh = (int)(S.videoH * sc);
+            dest = {(W - dw) / 2, (H - dh) / 2, (W - dw) / 2 + dw, (H - dh) / 2 + dh};
+        }
+    }
+    if (fit == 2) {
+        static const float kBlack[4] = {0.0f, 0.0f, 0.0f, 1.0f};
+        S.ctx->ClearRenderTargetView(s.rtv.Get(), kBlack);
+    }
+    static const MFARGB kBorder = {0, 0, 0, 0xFF};
+    HRESULT hr = S.engine->TransferVideoFrame(s.target.Get(), crop ? &src : nullptr,
+                                              &dest, &kBorder);
+    if (FAILED(hr)) {
+        return hr;
+    }
+    // Draw into an ordinary texture, then copy into the flip-model back buffer.
+    ComPtr<ID3D11Texture2D> backBuffer;
+    hr = s.swap->GetBuffer(0, IID_PPV_ARGS(backBuffer.GetAddressOf()));
+    if (FAILED(hr)) {
+        return hr;
+    }
+    S.ctx->CopyResource(backBuffer.Get(), s.target.Get());
+    hr = s.swap->Present(0, 0);
+    if (SUCCEEDED(hr) && !s.shown) {
+        s.shown = true;
+        ShowWindow(s.hwnd, SW_SHOWNOACTIVATE);
+        SetWindowPos(s.hwnd, HWND_BOTTOM, 0, 0, 0, 0,
+                     SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+        VwSetStill(s);
+    }
+    return hr;
+}
+
+void VwRebuild();
+
+void VwRenderTick() {
+    VwState& S = g_vw;
+    if (!S.engine || !S.canPlay || !S.playing) {
+        return;
+    }
+    const double now = NowSeconds();
+    const int fps = std::clamp(g_vwFps.load(), 5, 120);
+    if (now - S.lastPresentAt < 1.0 / fps - 0.002) {
+        return;  // frame-rate cap
+    }
+    LONGLONG pts = 0;
+    if (S.engine->OnVideoStreamTick(&pts) != S_OK) {
+        return;  // no new frame yet
+    }
+    S.lastPresentAt = now;
+    S.lastFrameTick = GetTickCount();
+    if (!S.videoW) {
+        DWORD w = 0, h = 0;
+        if (SUCCEEDED(S.engine->GetNativeVideoSize(&w, &h)) && w && h) {
+            S.videoW = w;
+            S.videoH = h;
+        }
+    }
+    bool lost = false, any = false;
+    for (VwSurface& s : S.surfaces) {
+        if (!s.hwnd || !s.swap) {
+            continue;
+        }
+        const HRESULT hr = VwDrawSurface(s);
+        if (SUCCEEDED(hr)) {
+            any = true;
+        } else if (hr == DXGI_ERROR_DEVICE_REMOVED || hr == DXGI_ERROR_DEVICE_RESET) {
+            lost = true;
+        }
+    }
+    if (lost) {
+        Wh_Log(L"Video wallpaper: GPU device lost, rebuilding");
+        VwRebuild();
+        return;
+    }
+    if (any && S.needFirst) {
+        S.needFirst = false;
+        Wh_Log(L"Video wallpaper: first frame presented");
+        VwUpdatePlayback();
+    }
+}
+
+// ---- Housekeeping every 250 ms: covered / battery / locked, repairs, stalls
+
+// True when apps cover every monitor the video plays on.
+bool VwCovered() {
+    VwState& S = g_vw;
+    std::vector<RECT> mons;
+    for (const VwSurface& s : S.surfaces) {
+        mons.push_back(s.rect);  // (also while released: no window then)
+    }
+    if (mons.empty()) {
+        return false;
+    }
+    std::vector<char> done(mons.size(), 0);
+    size_t left = mons.size();
+    HWND fg = GetForegroundWindow();
+    HWND fgRoot = fg ? GetAncestor(fg, GA_ROOT) : nullptr;
+    for (HWND h = GetTopWindow(nullptr); h && left; h = GetWindow(h, GW_HWNDNEXT)) {
+        bool ours = false;
+        for (const VwSurface& s : S.surfaces) {
+            if (s.hwnd == h) {
+                ours = true;
+            }
+        }
+        if (ours) {
+            break;
+        }
+        if (!IsWindowVisible(h) || IsIconic(h)) {
+            continue;
+        }
+        wchar_t cls[16] = {};
+        GetClassNameW(h, cls, ARRAYSIZE(cls));
+        if (!wcscmp(cls, L"Progman") || !wcscmp(cls, L"WorkerW")) {
+            break;  // reached the desktop: nothing above it covers the rest
+        }
+        const LONG ex = GetWindowLongW(h, GWL_EXSTYLE);
+        const LONG st = GetWindowLongW(h, GWL_STYLE);
+        if (ex & WS_EX_TRANSPARENT) {
+            continue;
+        }
+        if ((ex & (WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE)) && !(ex & WS_EX_APPWINDOW)) {
+            continue;
+        }
+        DWORD cloaked = 0;
+        if (SUCCEEDED(DwmGetWindowAttribute(h, DWMWA_CLOAKED, &cloaked,
+                                            sizeof(cloaked))) &&
+            cloaked) {
+            continue;
+        }
+        const bool zoomed = IsZoomed(h) != FALSE;
+        if (!(zoomed || (st & (WS_CAPTION | WS_THICKFRAME)) ||
+              (ex & WS_EX_APPWINDOW) || h == fgRoot)) {
+            continue;  // borderless helper, not a real app window
+        }
+        RECT wr{};
+        if (zoomed) {
+            MONITORINFO mi{sizeof(mi)};
+            if (!GetMonitorInfoW(MonitorFromWindow(h, MONITOR_DEFAULTTONEAREST),
+                                 &mi)) {
+                continue;
+            }
+            wr = mi.rcMonitor;
+        } else if (FAILED(DwmGetWindowAttribute(h, DWMWA_EXTENDED_FRAME_BOUNDS,
+                                                &wr, sizeof(wr))) &&
+                   !GetWindowRect(h, &wr)) {
+            continue;
+        }
+        for (size_t i = 0; i < mons.size(); i++) {
+            const RECT& m = mons[i];
+            if (!done[i] && wr.left <= m.left + 4 && wr.top <= m.top + 4 &&
+                wr.right >= m.right - 4 && wr.bottom >= m.bottom - 4) {
+                done[i] = 1;
+                left--;
+            }
+        }
+    }
+    return left == 0;
+}
+
+void VwHandleStop(int monitor);
+
+// Windows that belong to the shell (desktop, taskbar, start menu...): having
+// one of these in front doesn't count as "an app is focused".
+bool VwIsShellWindow(HWND h) {
+    wchar_t cls[80] = {};
+    if (!GetClassNameW(h, cls, ARRAYSIZE(cls))) {
+        return false;
+    }
+    static const PCWSTR kShell[] = {
+        L"Progman", L"WorkerW", L"Shell_TrayWnd", L"Shell_SecondaryTrayWnd",
+        L"Windows.UI.Core.CoreWindow", L"NotifyIconOverflowWindow",
+        L"TopLevelWindowForOverflowXamlIsland", L"XamlExplorerHostIslandWindow",
+        L"Shell_InputSwitchTopLevelWindow", L"FastWallpaperSwitcherPicker",
+        L"FastWallpaperSwitcherDim"};
+    for (PCWSTR name : kShell) {
+        if (!wcscmp(cls, name)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// A real full-screen app or game (also borderless full-screen windows).
+bool VwFullscreenApp() {
+    QUERY_USER_NOTIFICATION_STATE state = QUNS_ACCEPTS_NOTIFICATIONS;
+    if (SUCCEEDED(SHQueryUserNotificationState(&state)) &&
+        (state == QUNS_BUSY || state == QUNS_RUNNING_D3D_FULL_SCREEN ||
+         state == QUNS_PRESENTATION_MODE)) {
+        return true;
+    }
+    HWND fg = GetForegroundWindow();
+    if (!fg || !IsWindowVisible(fg) || IsIconic(fg) || VwIsShellWindow(fg)) {
+        return false;
+    }
+    if ((GetWindowLongW(fg, GWL_STYLE) & WS_CAPTION) == WS_CAPTION) {
+        return false;  // has a title bar: not full screen
+    }
+    RECT wr{};
+    if (!GetWindowRect(fg, &wr)) {
+        return false;
+    }
+    for (const VwSurface& s : g_vw.surfaces) {
+        if (wr.left <= s.rect.left && wr.top <= s.rect.top &&
+            wr.right >= s.rect.right && wr.bottom >= s.rect.bottom) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// Any app window has the focus (not the desktop, the taskbar or the start menu).
+bool VwAppFocused() {
+    HWND fg = GetForegroundWindow();
+    if (!fg) {
+        return false;
+    }
+    HWND root = GetAncestor(fg, GA_ROOT);
+    if (root) {
+        fg = root;
+    }
+    return IsWindowVisible(fg) && !IsIconic(fg) && !VwIsShellWindow(fg);
+}
+
+// Does the "when to pause" setting say the video should be paused right now?
+bool VwPauseWanted() {
+    switch (g_vwPauseMode.load()) {
+        case 0:
+            return false;
+        case 2:
+            return VwFullscreenApp();
+        case 3:
+            return VwAppFocused();
+        default:
+            return VwCovered();
+    }
+}
+
+// Releases the media engine, the GPU device, the swap chains and the windows
+// (the poster still is the Windows wallpaper under them), and trims the
+// memory. The path and the monitors are kept, so VwResume can bring it back.
+void VwSuspend() {
+    VwState& S = g_vw;
+    if (S.suspended || !S.engine || S.needFirst) {
+        return;
+    }
+    const std::wstring poster = VwPosterPathFor(S.path);
+    if (poster.empty() || !PathFileExists(poster.c_str())) {
+        return;  // nothing to leave on the desktop: stay loaded
+    }
+    VwSetTimer(false);
+    S.engine->Shutdown();
+    S.engine.Reset();
+    for (VwSurface& s : S.surfaces) {
+        VwReleaseSurface(s);
+    }
+    if (S.ctx) {
+        S.ctx->ClearState();
+        S.ctx->Flush();
+    }
+    S.ctx.Reset();
+    S.mgr.Reset();
+    S.dev.Reset();
+    S.canPlay = S.needFirst = S.playing = false;
+    S.videoW = S.videoH = 0;
+    S.lastFrameTick = S.loadTick = 0;
+    S.pausedSince = 0;
+    S.suspended = true;
+    SetProcessWorkingSetSize(GetCurrentProcess(), (SIZE_T)-1, (SIZE_T)-1);
+    Wh_Log(L"Video wallpaper: paused for a while, released the engine and the GPU device");
+}
+
+void VwResume() {
+    VwState& S = g_vw;
+    if (!S.suspended) {
+        return;
+    }
+    S.suspended = false;
+    S.pausedSince = 0;
+    S.loadRetries = 0;
+    S.lastFrameTick = GetTickCount();
+    Wh_Log(L"Video wallpaper: bringing the video back");
+    if (!VwEnsurePipeline() || !VwLoadSource()) {
+        VwHandleStop(-1);
+        return;
+    }
+    HWND host = VwFindHost();
+    for (VwSurface& s : S.surfaces) {
+        VwBuildSurface(s, host);  // if it fails, the 1 s repair retries
+    }
+}
+
+void VwWatch() {
+    VwState& S = g_vw;
+    if (S.surfaces.empty()) {
+        S.lastWatchTick = 0;
+        return;
+    }
+    {
+        // This timer fires every 250 ms. If it was this late, the PC slept
+        // (or hung): don't call that a stalled video, and let the system
+        // settle for a few seconds before playing again.
+        const DWORD tickNow = GetTickCount();
+        if (S.lastWatchTick && tickNow - S.lastWatchTick > 3000) {
+            S.lastFrameTick = tickNow;
+            if (S.loadTick) {
+                S.loadTick = tickNow;
+            }
+            S.resumeUntil = tickNow + 5000;
+            Wh_Log(L"Video wallpaper: resumed after %lu ms, waiting before playing",
+                   (unsigned long)(tickNow - S.lastWatchTick));
+        }
+        S.lastWatchTick = tickNow;
+        if (S.resumeUntil && (LONG)(S.resumeUntil - tickNow) <= 0) {
+            S.resumeUntil = 0;
+        }
+    }
+    S.watchTicks++;
+    if (S.watchTicks % 4 == 0) {  // once a second
+        SYSTEM_POWER_STATUS power{};
+        S.onBattery = GetSystemPowerStatus(&power) && power.ACLineStatus == 0;
+        HDESK desktop = OpenInputDesktop(0, FALSE, DESKTOP_SWITCHDESKTOP);
+        S.locked = desktop == nullptr;  // locked / secure desktop
+        if (desktop) {
+            CloseDesktop(desktop);
+        }
+        if (!S.suspended) {
+            for (VwSurface& s : S.surfaces) {
+                VwRepairSurface(s);
+            }
+        }
+    }
+    S.covered = VwPauseWanted();
+    if (S.suspended) {
+        // Released: come back as soon as nothing wants it paused any more.
+        const bool hold =
+            S.resumeUntil && (LONG)(S.resumeUntil - GetTickCount()) > 0;
+        if (!S.covered && !S.locked &&
+            !(S.onBattery && g_vwBatteryPause.load()) && !hold) {
+            VwResume();
+        }
+        return;
+    }
+    VwUpdatePlayback();
+    // Paused long enough: free the engine, the GPU device and the windows.
+    const int freeAfter = g_vwFreeAfter.load();
+    if (freeAfter > 0 && S.engine && S.canPlay && !S.needFirst &&
+        !S.playing && VwShouldPause()) {
+        if (!S.pausedSince) {
+            S.pausedSince = GetTickCount();
+        } else if (GetTickCount() - S.pausedSince >=
+                   (DWORD)freeAfter * 1000) {
+            VwSuspend();
+        }
+    } else {
+        S.pausedSince = 0;
+    }
+
+    const DWORD now = GetTickCount();
+    if (S.engine && !S.canPlay && S.loadTick && now - S.loadTick > 12000) {
+        if (S.loadRetries < 2) {
+            S.loadRetries++;
+            Wh_Log(L"Video wallpaper: not playable after 12 s, retrying (%d/2)",
+                   S.loadRetries);
+            VwRebuild();
+        } else {
+            S.loadTick = 0;
+            Wh_Log(L"Video wallpaper: giving up, the file/codec is probably not "
+                   L"supported by Windows' media engine");
+        }
+    } else if (S.canPlay && S.playing && S.lastFrameTick &&
+               now - S.lastFrameTick > 8000) {
+        Wh_Log(L"Video wallpaper: playback stalled, rebuilding");
+        VwRebuild();
+    }
+}
+
+VOID CALLBACK VwWatchProc(HWND, UINT, UINT_PTR, DWORD) {
+    VwWatch();
+}
+
+// ---- Commands (video thread)
+
+void VwRebuild() {
+    VwState& S = g_vw;
+    static DWORD s_first = 0;
+    static int s_count = 0;
+    const DWORD now = GetTickCount();
+    if (now - s_first > 60000) {
+        s_first = now;
+        s_count = 0;
+    }
+    if (++s_count > 4) {
+        Wh_Log(L"Video wallpaper: rebuilding keeps failing, stopping");
+        VwHandleStop(-1);
+        return;
+    }
+    const std::wstring path = S.path;
+    std::vector<int> monitors;
+    for (const VwSurface& s : S.surfaces) {
+        monitors.push_back(s.monitor);
+    }
+    VwReleaseAll();
+    S.path = path;
+    if (!VwEnsurePipeline() || !VwLoadSource()) {
+        VwHandleStop(-1);
+        return;
+    }
+    for (int m : monitors) {
+        VwAddSurface(m);
+    }
+    VwPublish(false);
+}
+
+void VwHandleStart(const std::wstring& path, int monitor) {
+    VwState& S = g_vw;
+    if (!g_vwEnabled || !PathFileExists(path.c_str())) {
+        return;
+    }
+    if (S.suspended) {
+        VwResume();  // (bring the old one back first: keeps monitors and state right)
+    }
+    const bool same = S.engine && _wcsicmp(S.path.c_str(), path.c_str()) == 0;
+    if (!same) {
+        // A different video: monitors that had the old one lose it.
+        for (VwSurface& s : S.surfaces) {
+            VwReleaseSurface(s);
+        }
+        S.surfaces.clear();
+        if (!VwEnsurePipeline()) {
+            VwHandleStop(-1);
+            return;
+        }
+        S.path = path;
+        S.loadRetries = 0;
+        if (!VwLoadSource()) {
+            VwHandleStop(-1);
+            return;
+        }
+    }
+    VwAddSurface(monitor);
+    VwPublish(true);
+    VwUpdatePlayback();
+}
+
+void VwHandleStop(int monitor) {
+    VwState& S = g_vw;
+    for (size_t i = S.surfaces.size(); i-- > 0;) {
+        if (monitor < 0 || S.surfaces[i].monitor == monitor) {
+            VwReleaseSurface(S.surfaces[i]);
+            S.surfaces.erase(S.surfaces.begin() + i);
+        }
+    }
+    if (S.surfaces.empty()) {
+        VwReleaseAll();  // no monitor left: free the engine and the GPU device
+        S.path.clear();
+        Wh_Log(L"Video wallpaper: stopped");
+    }
+    VwPublish(true);
+    VwUpdatePlayback();
+}
+
+// ---- The thread
+
+DWORD WINAPI VwThreadProc(LPVOID parameter) {
+    HANDLE ready = (HANDLE)parameter;
+    VwState& S = g_vw;
+    SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+    const HRESULT com = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+    MSG msg;
+    PeekMessage(&msg, nullptr, WM_USER, WM_USER, PM_NOREMOVE);  // creates the queue
+    const bool mf = SUCCEEDED(MFStartup(MF_VERSION, MFSTARTUP_FULL));
+    WNDCLASSW wc{};
+    wc.lpfnWndProc = VwSurfaceProc;
+    wc.hInstance = GetModuleHandle(nullptr);
+    wc.lpszClassName = kVwSurfaceClass;
+    const bool cls = RegisterClassW(&wc) != 0;
+    S.timer = CreateWaitableTimerExW(nullptr, nullptr,
+                                     CREATE_WAITABLE_TIMER_HIGH_RESOLUTION,
+                                     TIMER_ALL_ACCESS);
+    if (!S.timer) {
+        S.timer = CreateWaitableTimerExW(nullptr, nullptr, 0, TIMER_ALL_ACCESS);
+    }
+    const bool good = mf && cls && S.timer;
+    if (good) {
+        g_vwThreadId = GetCurrentThreadId();
+    } else {
+        Wh_Log(L"Video wallpaper: thread setup failed (mf=%d class=%d timer=%d)",
+               mf, cls, S.timer != nullptr);
+    }
+    SetEvent(ready);
+    if (good && g_unloading) {
+        PostQuitMessage(0);
+    }
+    for (bool running = good; running;) {
+        const DWORD w =
+            MsgWaitForMultipleObjects(1, &S.timer, FALSE, INFINITE, QS_ALLINPUT);
+        if (w == WAIT_OBJECT_0) {
+            VwRenderTick();
+        }
+        while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) {
+            if (msg.message == WM_QUIT) {
+                running = false;
+                break;
+            }
+            if (!msg.hwnd) {
+                if (msg.message == kVwMsgStart) {
+                    std::unique_ptr<std::wstring> path((std::wstring*)msg.lParam);
+                    VwHandleStart(*path, (int)(LONG_PTR)msg.wParam);
+                    continue;
+                }
+                if (msg.message == kVwMsgStop) {
+                    VwHandleStop((int)(LONG_PTR)msg.wParam);
+                    continue;
+                }
+                if (msg.message == kVwMsgEngine) {
+                    const DWORD event = (DWORD)msg.wParam;
+                    if (event == MF_MEDIA_ENGINE_EVENT_CANPLAY ||
+                        event == MF_MEDIA_ENGINE_EVENT_LOADEDMETADATA) {
+                        VwOnCanPlay();
+                    } else if (event == MF_MEDIA_ENGINE_EVENT_ERROR) {
+                        Wh_Log(L"Video wallpaper: media engine error %ld",
+                               (long)msg.lParam);
+                    }
+                    continue;
+                }
+                if (msg.message == kVwMsgSettings) {
+                    if (!g_vwEnabled) {
+                        // (Switched off: stop, but remember the video.)
+                        VwReleaseAll();
+                        S.path.clear();
+                        VwPublish(false);
+                    } else {
+                        VwApplyAudio();
+                        VwUpdatePlayback();
+                    }
+                    continue;
+                }
+            }
+            TranslateMessage(&msg);
+            DispatchMessageW(&msg);
+        }
+    }
+    g_vwThreadId = 0;
+    VwWatchEnable(false);
+    VwReleaseAll();  // (the remembered video stays in the settings)
+    g_vwActive = 0;
+    if (S.timer) {
+        CloseHandle(S.timer);
+        S.timer = nullptr;
+    }
+    if (cls) {
+        UnregisterClassW(kVwSurfaceClass, GetModuleHandle(nullptr));
+    }
+    if (mf) {
+        MFShutdown();
+    }
+    if (SUCCEEDED(com)) {
+        CoUninitialize();
+    }
+    return 0;
+}
+
+bool VwEnsureThread() {
+    if (g_unloading) {
+        return false;
+    }
+    AcquireSRWLockExclusive(&g_vwLock);
+    bool ok = g_vwThreadId != 0;
+    if (!ok) {
+        HANDLE ready = CreateEvent(nullptr, TRUE, FALSE, nullptr);
+        if (ready) {
+            HANDLE thread =
+                CreateThread(nullptr, 0, VwThreadProc, ready, 0, nullptr);
+            if (thread) {
+                CloseHandle(thread);
+                if (WaitForSingleObject(ready, 10000) == WAIT_OBJECT_0) {
+                    CloseHandle(ready);
+                }
+                ok = g_vwThreadId != 0;
+            } else {
+                CloseHandle(ready);
+            }
+        }
+    }
+    ReleaseSRWLockExclusive(&g_vwLock);
+    return ok;
+}
+
+// ---- Public API (any thread)
+
+void VwStart(const std::wstring& path, int monitor) {
+    if (!g_vwEnabled || !VwEnsureThread()) {
+        return;
+    }
+    auto* copy = new std::wstring(path);
+    if (!PostThreadMessage(g_vwThreadId, kVwMsgStart, (WPARAM)(LONG_PTR)monitor,
+                           (LPARAM)copy)) {
+        delete copy;
+    }
+}
+
+void VwStop(int monitor) {
+    const DWORD tid = g_vwThreadId;
+    if (tid) {
+        PostThreadMessage(tid, kVwMsgStop, (WPARAM)(LONG_PTR)monitor, 0);
+    }
+}
+
+// Mod start: bring back the video that was playing last time.
+void VwRestore() {
+    if (!g_vwEnabled) {
+        return;
+    }
+    const std::wstring path = GetStoredString(L"vwPath");
+    const int mask = UserGetInt(L"vwMask", 0);
+    if (path.empty() || !mask || !PathFileExists(path.c_str())) {
+        return;
+    }
+    for (int i = 0; i < 31; i++) {
+        if (mask & (1 << i)) {
+            VwStart(path, i);
+        }
+    }
+}
+
+// Settings page changed (main thread).
+void VwSettingsChanged() {
+    const DWORD tid = g_vwThreadId;
+    if (tid) {
+        PostThreadMessage(tid, kVwMsgSettings, 0, 0);
+    }
+    if (g_vwEnabled && !VwIsActive()) {
+        VwRestore();  // (just switched on: bring the video back)
+    }
+}
+
+void VwShutdown() {
+    const DWORD tid = g_vwThreadId;
+    if (tid) {
+        PostThreadMessage(tid, WM_QUIT, 0, 0);
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -5551,6 +8369,16 @@ DWORD WINAPI WallpaperChangeThreadProc(LPVOID parameter) {
     std::unique_ptr<WallpaperChange> change((WallpaperChange*)parameter);
     const double tThreadStart = NowSeconds();
     SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
+#ifdef THREAD_POWER_THROTTLING_CURRENT_VERSION
+    {
+        THREAD_POWER_THROTTLING_STATE pt{};
+        pt.Version = THREAD_POWER_THROTTLING_CURRENT_VERSION;
+        pt.ControlMask = THREAD_POWER_THROTTLING_EXECUTION_SPEED;
+        pt.StateMask = 0;
+        SetThreadInformation(GetCurrentThread(), ThreadPowerThrottling, &pt,
+                             sizeof(pt));
+    }
+#endif
     // (In the monitor's real pixels.)
     SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     const HRESULT com = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
@@ -6260,9 +9088,14 @@ DWORD WINAPI WallpaperChangeThreadProc(LPVOID parameter) {
         SetMonitorWallpaper(change->monitor, change->path.c_str());
     }
     const double setTook = NowSeconds() - setStart;
-    // How long to keep the still picture: the minimum, plus a bit for big
-    // files, plus extra if Windows was slow to take the new wallpaper.
-    double holdSeconds = kWallpaperHoldSeconds;
+    // How long to keep the still picture: the base hold, plus a bit for big
+    // files, plus extra if Windows was slow to take the new wallpaper. All of
+    // it is tunable in the settings ("Flash fix").
+    const double holdBase = g_holdMs / 1000.0;
+    const double holdPerMB = g_holdPerMB / 1000.0;
+    const double holdMax = std::max(g_holdMaxMs / 1000.0, holdBase);
+    const double holdAdaptive = g_holdAdaptive / 100.0;
+    double holdSeconds = holdBase;
     {
         WIN32_FILE_ATTRIBUTE_DATA fileAttr{};
         if (GetFileAttributesEx(change->path.c_str(), GetFileExInfoStandard,
@@ -6271,10 +9104,10 @@ DWORD WINAPI WallpaperChangeThreadProc(LPVOID parameter) {
                 (double)(((unsigned long long)fileAttr.nFileSizeHigh << 32) |
                          fileAttr.nFileSizeLow) /
                 (1024.0 * 1024.0);
-            holdSeconds += mb * kWallpaperHoldPerMB;
+            holdSeconds += mb * holdPerMB;
         }
     }
-    holdSeconds += std::max(0.0, setTook - 0.05) * 4.0;
+    holdSeconds += std::max(0.0, setTook - 0.05) * 4.0 * holdAdaptive;
     // Probe how busy the compositor is: a few frames right after the change.
     // On a loaded system they are slow, and Windows is also slow to finish
     // showing the new wallpaper, so the picture must stay up longer.
@@ -6284,9 +9117,9 @@ DWORD WINAPI WallpaperChangeThreadProc(LPVOID parameter) {
             WaitForFrame();
         }
         const double perFrame = (NowSeconds() - probeStart) / 6.0;
-        holdSeconds += std::max(0.0, perFrame - 0.020) * 60.0;
+        holdSeconds += std::max(0.0, perFrame - 0.020) * 60.0 * holdAdaptive;
     }
-    holdSeconds = std::min(holdSeconds, kWallpaperHoldMaxSeconds);
+    holdSeconds = std::min(holdSeconds, holdMax);
     if (weApply) {
         holdSeconds = std::max(holdSeconds, kWeHoldSeconds);
     }
@@ -6527,7 +9360,7 @@ void ApplyWallpaperImpl(const std::wstring& path,
             weJson,
             g_cfg.weExe,
             MonitorIndexOf(monitor),
-            !weJson.empty() && g_cfg.weLive &&
+            !weJson.empty() && (g_cfg.weLive || VwIsVideoFile(weJson)) &&
                 (seconds <= 0 || LiveSupported(g_cfg.transition)),
             (sameWe || seconds <= 0) ? 0 : g_cfg.weLiveSettleMs,
             sameWe ? std::min(g_cfg.weLiveMaxMs, 700) : g_cfg.weLiveMaxMs};
@@ -6545,21 +9378,45 @@ void ApplyWallpaperImpl(const std::wstring& path,
     }
     if (!weJson.empty()) {
         g_lastWeJson = weJson;
-        Wh_SetStringValue(L"lastWe", weJson.c_str());
+        UserSetString(L"lastWe", weJson.c_str());
     } else {
         g_lastPath = path;
-        Wh_SetStringValue(L"lastPath", path.c_str());
+        UserSetString(L"lastPath", path.c_str());
     }
 }
 
 // Wallpaper Engine wallpapers use the Wallpaper Engine transition, normal
 // images use the normal one. (Main thread only, like g_cfg.)
-void ApplyWallpaper(const std::wstring& path,
+void ApplyWallpaper(const std::wstring& pathIn,
                     bool fromCenter,
                     const std::wstring& subject = L"",
-                    const std::wstring& weJson = L"") {
+                    const std::wstring& weJsonIn = L"") {
+    if (g_busy > 0 || g_unloading) {
+        return;
+    }
+    std::wstring path = pathIn, weJson = weJsonIn;
+    bool isVideo = false;
+    if (weJson.empty() && g_vwEnabled && VwIsVideoFile(path)) {
+        // A video: the transition runs on a still of it (the poster), and the
+        // video file plays the role of Wallpaper Engine's "live wallpaper".
+        POINT cursor{};
+        GetCursorPos(&cursor);
+        const std::vector<RECT> mons = TargetMonitors(cursor);
+        SIZE want{1920, 1080};
+        if (!mons.empty()) {
+            want = {mons[0].right - mons[0].left, mons[0].bottom - mons[0].top};
+        }
+        std::wstring poster = VwMakePoster(path, want);
+        if (poster.empty() && !mons.empty()) {
+            poster = CurrentWallpaperPath(mons[0]);  // no thumbnail available
+        }
+        isVideo = true;
+        weJson = path;
+        path = poster.empty() ? path : poster;
+    }
     const int keep = g_cfg.transition;
-    g_cfg.transition = TransitionFor(!weJson.empty());
+    // Videos use the normal (images) transition, not the Wallpaper Engine one.
+    g_cfg.transition = TransitionFor(!weJson.empty() && !isVideo);
     ApplyWallpaperImpl(path, fromCenter, subject, weJson);
     g_cfg.transition = keep;
 }
@@ -6634,6 +9491,36 @@ void StepWallpaper(int step) {
         }
         Wh_Log(L"Wallpaper Engine mode, but no list yet: using images");
     }
+    if (g_whMode) {
+        std::vector<WhItem> list;
+        if (WhSnapshot(&list) && !list.empty()) {
+            POINT wc{};
+            GetCursorPos(&wc);
+            const std::vector<RECT> wm = TargetMonitors(wc);
+            const int cnt = (int)list.size();
+            const int cur = wm.empty() ? -1 : WhCurrentIndex(list, wm[0]);
+            int idx;
+            if (step == 0) {
+                static std::mt19937 whRng{std::random_device{}()};
+                idx = (int)(whRng() % (unsigned)cnt);
+                if (cnt > 1 && idx == cur) {
+                    idx = (idx + 1 + (int)(whRng() % (unsigned)(cnt - 1))) % cnt;
+                }
+            } else {
+                idx = cur < 0 ? (step > 0 ? 0 : cnt - 1)
+                              : ((cur + step) % cnt + cnt) % cnt;
+            }
+            WhStartApply(list[idx],
+                         UsesSubject(g_cfg.transition)
+                             ? InkSubjectFor(WhLocalPath(list[idx]))
+                             : std::wstring());
+            return;
+        }
+        if (!g_whScanning && !g_whReady) {
+            WhStartScan(1);
+        }
+        Wh_Log(L"Wallhaven list is not ready yet: using images");
+    }
     const std::vector<std::wstring> paths = ListWallpapers(g_cfg.folder);
     if (paths.empty()) {
         // No pictures there (or no folder chosen yet): the picker asks for
@@ -6646,7 +9533,7 @@ void StepWallpaper(int step) {
     const std::vector<RECT> monitors = TargetMonitors(cursor);
     int current = -1;
     if (!monitors.empty()) {
-        current = IndexOfPath(paths, CurrentWallpaperPath(monitors[0]));
+        current = IndexOfPath(paths, SelectedPathFor(monitors[0]));
     }
     if (current < 0) {
         current = IndexOfPath(paths, g_lastPath);
@@ -6714,6 +9601,9 @@ struct CarouselState {
     bool we = false;                  // this list is Wallpaper Engine's
     std::vector<std::wstring> names;  // WE: titles
     std::vector<std::wstring> jsons;  // WE: project.json paths
+    bool wh = false;                  // this list is Wallhaven's (titles are in `names`)
+    std::vector<WhItem> whItems;      // Wallhaven: the pictures
+    bool whGallery = false;           // Wallhaven: showing the downloaded pictures
     std::vector<CarouselItem> items;
     RECT monitor{};
     POINT position{};
@@ -6805,6 +9695,7 @@ struct CarouselState {
     float lqW = 0, lqH = 0, lqCy = 0, lqLabelY = 0;  // Liquid's middle card + label
     double openLen = 0.16;
     SIZE thumbSize{};
+    bool statusShown = false;  // the loading line was on screen at the last slow tick
     // Ambient backdrop: the dim window's own per-pixel-alpha canvas.
     bool ambOn = false, ambBusy = false;
     LayeredCanvas dimCanvas;
@@ -6839,9 +9730,57 @@ struct CarouselState {
     float tunVx = 0, tunVy = 0, tunWall = 0, tunFrameH = 0, tunLift = 0,
           tunHeroW = 0, tunHeroH = 0, tunWallHH = 0, tunLabelY = 0;
     SIZE tunBake{}, tunThumb{};
+    // Video marker: the play triangle, made once.
+    ComPtr<ID2D1PathGeometry> vidTri;
 };
 
 CarouselState g_car;
+
+bool WhPickerShowsOnlineBatch() {
+    return g_car.hwnd && g_car.wh && !g_car.whGallery;
+}
+// ---- What the picker is waiting for (so it never looks frozen) ----
+std::wstring g_switchNote;     // (main thread only) message about the last mode change
+double g_switchNoteUntil = 0;  // (main thread only)
+
+void SetSwitchNote(const std::wstring& text, double seconds = 6.0) {
+    g_switchNote = text;
+    g_switchNoteUntil = NowSeconds() + seconds;
+}
+
+// "" = nothing to say. Otherwise a short line shown in front of the name.
+std::wstring CarStatusText() {
+    const double now = NowSeconds();
+    auto secs = [&](double since) {
+        const int s = since > 0 ? (int)std::max(0.0, now - since) : 0;
+        return L"  \u00B7  " + std::to_wstring(s) + L" s";
+    };
+    const bool whBatch =
+        g_car.hwnd && g_car.wh && !g_car.whGallery && g_whScanning;
+    if (g_whSwitchPending || whBatch) {
+        std::wstring s = L"Loading Wallhaven";
+        if (g_whStage == 2 && g_whThumbTotal > 0) {
+            s += L" " + std::to_wstring(g_whThumbDone.load()) + L"/" +
+                 std::to_wstring(g_whThumbTotal.load()) + L" pictures";
+        } else {
+            s += L", searching";
+        }
+        s += secs(g_whScanStart);
+        if (g_whSwitchPending) {
+            s += L"  \u00B7  W to skip";
+        }
+        return s;
+    }
+    if (g_weSwitchPending) {
+        return L"Scanning Wallpaper Engine" + secs(g_weScanStart) +
+               L"  \u00B7  W to skip";
+    }
+    if (!g_switchNote.empty() && now < g_switchNoteUntil) {
+        return g_switchNote;
+    }
+    return L"";
+}
+
 bool g_panelClassRegistered = false;
 constexpr PCWSTR kPanelClass = L"FastWallpaperSwitcherPicker";
 constexpr PCWSTR kMessageClass = L"FastWallpaperSwitcherMessages";
@@ -6863,7 +9802,7 @@ int CarIndex(int v) {
 std::wstring CarName(int index, bool withExt) {
     const CarouselState& C = g_car;
     if (index < 0 || index >= CarCount()) return L"";
-    if (C.we && index < (int)C.names.size()) return C.names[index];
+    if ((C.we || C.wh) && index < (int)C.names.size()) return C.names[index];
     std::wstring n = PathFindFileName(C.paths[index].c_str());
     if (!withExt) {
         const size_t dot = n.find_last_of(L'.');
@@ -6872,7 +9811,96 @@ std::wstring CarName(int index, bool withExt) {
     return n;
 }
 
-PCWSTR CarModeName() { return g_car.we ? L"Wallpaper Engine" : L"Images"; }
+std::wstring CarModeName() {
+    const CarouselState& C = g_car;
+    if (C.wh) {
+        if (C.whGallery) {
+            return L"Wallhaven downloads (" + std::to_wstring(CarCount()) +
+                   L")  \u00B7  G back to online" +
+                   (g_whNote.empty() ? std::wstring() : L"  \u00B7  " + g_whNote);
+        }
+        const int pages = std::max(1, g_cfg.wh.pages);
+        std::wstring s = L"Wallhaven " +
+                         std::to_wstring((g_whPage - 1) / pages + 1) + L"/" +
+                         std::to_wstring((g_whLast - 1) / pages + 1);
+        s += g_whScanning ? L"  loading..."
+                          : L"  \u00B7  R next  B back  G downloaded";
+        if (!g_whNote.empty()) {
+            s += L"  \u00B7  " + g_whNote;
+        }
+        return s;
+    }
+    return C.we ? L"Wallpaper Engine" : L"Images";
+}
+
+// ---- Video marks: a play badge and a "VIDEO" word in the label ----
+
+bool CarIsVideo(int index) {
+    const CarouselState& C = g_car;
+    return g_vwEnabled && index >= 0 && index < CarCount() && !C.we && !C.wh &&
+           VwIsVideoFile(C.paths[index]);
+}
+
+// "name · 3 / 20" becomes "▶  name · 3 / 20 · VIDEO" for a selected video.
+std::wstring CarVideoLabel(const std::wstring& label) {
+    const int n = CarCount();
+    if (!g_vwEnabled || n <= 0) {
+        return label;
+    }
+    const int index = ((g_car.target % n) + n) % n;
+    if (!CarIsVideo(index)) {
+        return label;
+    }
+    return L"\u25B6  " + label + L"   \u00B7   VIDEO";
+}
+
+// A play badge in the middle of a card. Uses whatever transform the caller
+// has set (turn, scale...).
+void CarVideoMark(ID2D1DCRenderTarget* target,
+                  ID2D1SolidColorBrush* brush,
+                  float cx,
+                  float cy,
+                  float w,
+                  float h,
+                  float alpha) {
+    CarouselState& C = g_car;
+    const float s = C.scale;
+    const float side = std::min(w, h);
+    if (alpha <= 0.02f || side < 22.0f * s) {
+        return;
+    }
+    const float r = std::clamp(side * 0.30f, 18.0f * s, 46.0f * s) / 2;
+    const D2D1_POINT_2F c = D2D1::Point2F(cx, cy);
+    brush->SetColor(D2D1::ColorF(0.05f, 0.05f, 0.06f, 0.68f * alpha));
+    target->FillEllipse(D2D1::Ellipse(c, r, r), brush);
+    brush->SetColor(D2D1::ColorF(1, 1, 1, 0.55f * alpha));
+    target->DrawEllipse(D2D1::Ellipse(c, r - 0.5f, r - 0.5f), brush,
+                        std::max(1.0f, 1.2f * s));
+    if (!C.vidTri) {
+        ComPtr<ID2D1GeometrySink> sink;
+        if (SUCCEEDED(C.d2d->CreatePathGeometry(C.vidTri.GetAddressOf())) &&
+            SUCCEEDED(C.vidTri->Open(sink.GetAddressOf()))) {
+            sink->BeginFigure(D2D1::Point2F(-0.5f, -1.0f),
+                              D2D1_FIGURE_BEGIN_FILLED);
+            sink->AddLine(D2D1::Point2F(0.9f, 0.0f));
+            sink->AddLine(D2D1::Point2F(-0.5f, 1.0f));
+            sink->EndFigure(D2D1_FIGURE_END_CLOSED);
+            sink->Close();
+        } else {
+            C.vidTri.Reset();
+        }
+    }
+    if (C.vidTri) {
+        D2D1::Matrix3x2F cur;
+        target->GetTransform(&cur);
+        const float t = r * 0.46f;
+        target->SetTransform(D2D1::Matrix3x2F::Scale(t, t) *
+                             D2D1::Matrix3x2F::Translation(cx, cy) * cur);
+        brush->SetColor(D2D1::ColorF(1, 1, 1, 0.95f * alpha));
+        target->FillGeometry(C.vidTri.Get(), brush);
+        target->SetTransform(cur);
+    }
+}
 
 // The transition of the mode the picker is showing now.
 int& CarTransition() { return TransitionFor(g_car.we); }
@@ -8269,9 +11297,21 @@ float CarPill(ID2D1DCRenderTarget* target,
               float textAlpha,
               float maxWidth) {
     CarouselState& C = g_car;
+    // The key guide is the only pill drawn with the hint format.
+    if (format == C.hintFormat.Get() && !g_cfg.showHints) {
+        return y;
+    }
     ComPtr<IDWriteTextLayout> layout;
+    std::wstring shown = text;
+    if (format == C.labelFormat.Get()) {
+        shown = CarVideoLabel(shown);  // videos get "▶ ... · VIDEO"
+        const std::wstring status = CarStatusText();
+        if (!status.empty()) {
+            shown = status + L"   \u00B7   " + shown;
+        }
+    }
     if (!format ||
-        FAILED(C.dwrite->CreateTextLayout(text.c_str(), (UINT32)text.size(),
+        FAILED(C.dwrite->CreateTextLayout(shown.c_str(), (UINT32)shown.size(),
                                           format, maxWidth, 1000.0f,
                                           layout.GetAddressOf()))) {
         return y;
@@ -8979,6 +12019,10 @@ void CarDrawHex(float opacity) {
             target->DrawGeometry(C.hexGeom.Get(), brush.Get(),
                                  std::max(2.0f, 2.5f * s));
         }
+        // Video: a play badge in the middle of the hexagon.
+        if (ease > 0.3f && v.scale > 0.35f && CarIsVideo(v.index)) {
+            CarVideoMark(target, brush.Get(), 0.0f, 0.0f, C.hexH, C.hexH, a);
+        }
         // The name pill (not on the tiny ones at the edges).
         if (ease > 0.3f && v.scale > 0.45f) {
             HexBadge(target, brush.Get(), v.index, a);
@@ -9000,7 +12044,7 @@ void CarDrawHex(float opacity) {
              ? L"     U subject     Del forget"
              : L"") +
         L"     W mode: " + CarModeName() +
-        L"     H next full-screen style     S normal styles     F folder     "
+        L"     H next full-screen style     S normal styles     F folder     Tab folders     "
         L"Esc close";
     float y = CarPill(target, brush.Get(), label, C.labelFormat.Get(),
                       C.hexLabelY, std::round(16 * s), std::round(6 * s), 0.6f,
@@ -9162,6 +12206,10 @@ void CarDrawSpiral(float opacity) {
             target->FillEllipse(D2D1::Ellipse(c, rad, rad), brush.Get());
         }
 
+        if (p.d >= 26.0f * s && CarIsVideo(SpiralIndex(e.v))) {
+            CarVideoMark(target, brush.Get(), p.x, p.y, p.d, p.d,
+                         p.alpha * (0.6f + 0.4f * p.close));
+        }
         // A hairline on all of them, a lit ring on the selected one.
         brush->SetColor(
             D2D1::ColorF(1, 1, 1, (0.10f + 0.10f * p.close) * p.alpha));
@@ -9348,7 +12396,7 @@ std::wstring CarHint(PCWSTR keys) {
                 ? L"     U subject     Del forget"
                 : L"") +
            L"     W mode: " + CarModeName() +
-           L"     H next full-screen style     S normal styles     F folder"
+           L"     H next full-screen style     S normal styles     F folder     Tab folders"
            L"     Esc close";
 }
 
@@ -9483,6 +12531,9 @@ void CarDrawFish(float opacity) {
                 if (dark > 0.005f) {
                     brush->SetColor(D2D1::ColorF(0.01f, 0.02f, 0.05f, dark));
                     target->FillRoundedRectangle({rect, rad, rad}, brush.Get());
+                }
+                if (w >= 40.0f * s && CarIsVideo(i)) {
+                    CarVideoMark(target, brush.Get(), cx, cy, w, h, a);
                 }
                 brush->SetColor(D2D1::ColorF(1, 1, 1, 0.10f * a));
                 target->DrawRoundedRectangle({rect, rad, rad}, brush.Get(),
@@ -9676,6 +12727,15 @@ void CarDrawTunnel(float opacity) {
             brush->SetColor(
                 D2D1::ColorF(0.75f, 0.9f, 1.0f, 0.16f * (1.0f - q.hero)));
             target->DrawGeometry(poly.Get(), brush.Get(), 1.0f);
+        }
+        {
+            const float mw = q.xR - q.xL;
+            if (mw >= 60.0f * s && CarIsVideo(TunIndex(v))) {
+                const float mh = ((q.bL - q.tL) + (q.bR - q.tR)) * 0.5f;
+                CarVideoMark(target, brush.Get(), (q.xL + q.xR) * 0.5f,
+                             (q.tL + q.tR + q.bL + q.bR) * 0.25f, mw, mh,
+                             1.0f);
+            }
         }
         const float ringK = q.hero * q.hero * q.hero * q.hero;
         if (ringK > 0.02f) {  // the lit ring of the selected frame
@@ -10224,6 +13284,14 @@ void LqDrawCard(ID2D1DCRenderTarget* target,
     target->SetTransform(none);
     target->PopLayer();
 
+    // Video marker (follows the card's bend).
+    if (CarIsVideo(index) && pose.alpha > 0.02f) {
+        target->SetTransform(rot);
+        CarVideoMark(target, brush, pose.cx + shiftAt(cy), cy, W, H,
+                     pose.alpha * (0.7f + 0.3f * pose.closeness));
+        target->SetTransform(none);
+    }
+
     // The thin frame of the middle card.
     if (pose.closeness > 0.05f) {
         // The border fades out while the row whips and returns as it settles.
@@ -10582,6 +13650,18 @@ void CarDraw(float opacity) {
             CarChip(target, brush.Get(), rect, CarIndex(v),
                     cardsK * pose.alpha * c * c);
         }
+        // Video: a play badge in the middle of the card.
+        if ((persp || C.lqMix <= 0.002) && pose.alpha > 0.02f &&
+            CarIsVideo(CarIndex(v))) {
+            target->SetTransform(
+                D2D1::Matrix3x2F::Scale(std::max(0.25f, std::cos(pose.yaw)),
+                                        1.0f,
+                                        D2D1::Point2F(pose.cx, pose.cy)) *
+                straight);
+            CarVideoMark(target, brush.Get(), pose.cx, pose.cy, pose.w, pose.h,
+                         pose.alpha * (0.7f + 0.3f * pose.closeness));
+            target->SetTransform(none);
+        }
     }
 
     if (edgeFade) {
@@ -10603,7 +13683,7 @@ void CarDraw(float opacity) {
              : L"") +
         L"     S style: " + kPickerStyleNames[g_cfg.pickerStyle] +
         L"     W mode: " + CarModeName() +
-        L"     H full-screen styles     F folder     Esc close";
+        L"     H full-screen styles     F folder     Tab folders     Esc close";
     const float stripY = C.centerY + C.bigH / 2 + std::round(14 * s);
     float y = stripY + (C.fanLabelY - stripY) * m;
     y += (C.dkLabelY - y) * (float)C.dkMix;  // Deck: just under the stack
@@ -10968,6 +14048,22 @@ void CarApply(bool chooseSubject = false) {
         g_car.we && applyIndex < (int)g_car.jsons.size()
             ? g_car.jsons[applyIndex]
             : std::wstring();
+    if (g_car.wh && applyIndex < (int)g_car.whItems.size()) {
+        const WhItem whItem = g_car.whItems[applyIndex];
+        const std::wstring whLocal = WhLocalPath(whItem);
+        const bool whSubject = UsesSubject(CarTransition());
+        ClosePanel();
+        if (whSubject && chooseSubject) {
+            g_pendingWallpaper = whLocal;
+            g_pendingWhItem = whItem;
+            g_pendingWhActive = true;
+            PostMessage(g_hwnd, WM_APP_PICKSUBJECT, 0, 0);
+            return;
+        }
+        WhStartApply(whItem,
+                     whSubject ? InkSubjectFor(whLocal) : std::wstring());
+        return;
+    }
     std::wstring subject;
     if (UsesSubject(CarTransition())) {
         // Enter never asks: it uses the remembered subject, or ink drops.
@@ -10997,7 +14093,7 @@ int g_fullStyle = (int)PickerStyle::Hex;
 void CarSetStyle(int style) {
     CarouselState& C = g_car;
     g_cfg.pickerStyle = style;
-    Wh_SetIntValue(L"pickedStyle", style);
+    UserSetInt(L"pickedStyle", style);
     C.mixTarget = style == (int)PickerStyle::Fan ? 1.0 : 0.0;
     C.slantTarget = style == (int)PickerStyle::Slant ||
                             style == (int)PickerStyle::Cards
@@ -11019,46 +14115,325 @@ void CarSetStyle(int style) {
     CarKick();
 }
 
-// W: switch the picker between Images and Wallpaper Engine in place.
-void CarToggleMode() {
+// ---- Wallhaven inside the open picker: batches and downloaded pictures ----
+
+// Puts a Wallhaven list (an online batch or the downloaded pictures) into the
+// open picker without closing it.
+void CarInstallWh(std::vector<WhItem> items, bool gallery, int start) {
+    CarouselState& C = g_car;
+    if (!C.hwnd || items.empty()) {
+        return;
+    }
+    std::vector<std::wstring> paths, names;
+    for (const auto& it : items) {
+        paths.push_back(it.thumb);
+        names.push_back(it.title);
+    }
+    C.generation = ++g_carouselGeneration;
+    C.we = false;
+    C.wh = true;
+    C.whGallery = gallery;
+    C.whItems = std::move(items);
+    C.paths = std::move(paths);
+    C.names = std::move(names);
+    C.jsons.clear();
+    C.items.assign(C.paths.size(), CarouselItem{});
+    C.infoIndex = -1;
+    for (auto& e : C.ambCache) {
+        e.bmp.Reset();
+        e.index = -1;
+    }
+    C.ambFrom = C.ambTo = -1;
+    C.ambDrawnTo = -2;
+    C.ambAlpha = -1;
+    C.wrap = CarCount() >= 9;
+    C.target = std::clamp(start, 0, CarCount() - 1);
+    C.scroll = C.target;
+    C.lqVel = 0;
+
+    HexSetup();
+    C.hexClock = 0;
+    C.hexDrag = C.hexDragMoved = false;
+    HexReveal(true);
+    if (C.spiral) {
+        SpiralSetup();
+        C.spScroll = C.target;
+        C.spVel = 0;
+        C.spClock = 0;
+    }
+    if (C.fish) {
+        FishSetup();
+        const double row = std::clamp(C.target / C.fishCols, 0, C.fishRows - 1);
+        C.fishScroll = C.fishScrollTarget = row;
+        C.fishVel = 0;
+        C.fishClock = 0;
+        C.fishFc = C.target % C.fishCols;
+        C.fishFr = C.target / C.fishCols;
+        C.fishFcV = C.fishFrV = 0;
+        C.fishDrag = C.fishDragMoved = false;
+    }
+    if (C.tun) {
+        TunnelSetup();
+        C.tunScroll = C.target;
+        C.tunVel = 0;
+        C.tunClock = 0;
+    }
+    C.openStart = NowSeconds();  // a short fade-in
+    C.openLen = 0.18;
+    CarRequest();
+    CarKick();
+}
+
+// A new online batch arrived: show it in the open picker.
+void CarWhRefresh() {
+    std::vector<WhItem> list;
+    if (WhSnapshot(&list) && !list.empty()) {
+        CarInstallWh(std::move(list), false, 0);
+    }
+}
+
+// The pictures already downloaded, newest first.
+std::vector<WhItem> WhListDownloaded() {
+    struct Entry {
+        std::wstring path, name, ext;
+        ULONGLONG t;
+    };
+    std::vector<Entry> files;
+    const std::wstring base = WhDownloadFolder() + L"\\";
+    WIN32_FIND_DATA data;
+    HANDLE find = FindFirstFileEx((base + L"*").c_str(), FindExInfoBasic, &data,
+                                  FindExSearchNameMatch, nullptr,
+                                  FIND_FIRST_EX_LARGE_FETCH);
+    if (find != INVALID_HANDLE_VALUE) {
+        do {
+            if (data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
+                continue;
+            }
+            PCWSTR ext = PathFindExtension(data.cFileName);
+            bool ok = false;
+            for (PCWSTR type : kWallpaperTypes) {
+                if (_wcsicmp(ext, type) == 0) {
+                    ok = true;
+                    break;
+                }
+            }
+            if (!ok) {
+                continue;
+            }
+            std::wstring name = data.cFileName;
+            name.resize((size_t)(ext - data.cFileName));
+            files.push_back({base + data.cFileName, name, ext,
+                             WhFt(data.ftLastWriteTime)});
+        } while (files.size() < kWallpaperMax && FindNextFile(find, &data));
+        FindClose(find);
+    }
+    std::sort(files.begin(), files.end(),
+              [](const Entry& a, const Entry& b) { return a.t > b.t; });
+    std::vector<WhItem> out;
+    for (const Entry& e : files) {
+        WhItem it;
+        it.local = e.path;
+        it.thumb = e.path;
+        it.ext = e.ext;
+        it.id = e.name.rfind(L"wallhaven-", 0) == 0 ? e.name.substr(10) : e.name;
+        it.title = it.id;
+        out.push_back(std::move(it));
+    }
+    return out;
+}
+
+// R / B: next / previous batch. The picker stays open; the new batch replaces
+// the list when it is ready (instantly if it is cached).
+void WhBatchGo(int dir) {
+    CarouselState& C = g_car;
+    if (!C.hwnd || !C.wh || C.whGallery || !WhAvailable()) {
+        return;
+    }
+    if (g_whScanning) {
+        Wh_Log(L"Wallhaven: still loading a batch");
+        return;
+    }
+    const int pages = std::max(1, g_cfg.wh.pages);
+    const int cur = g_whPage, last = g_whLast;
+    int target;
+    if (dir > 0) {
+        target = cur + pages;
+        if (target > last) {
+            target = 1;
+        }
+    } else {
+        target = cur - pages;
+        if (target < 1) {
+            target = ((last - 1) / pages) * pages + 1;
+        }
+    }
+    if (target == cur) {
+        g_whNote = L"only one batch";
+        CarKick();
+        return;
+    }
+    g_whNote.clear();
+    g_whSwapWanted = true;
+    g_whNavSerial = g_whSerial;
+    WhStartScan(target);
+    CarKick();
+}
+
+// G: downloaded pictures <-> the online batch.
+void WhToggleGallery() {
+    CarouselState& C = g_car;
+    if (!C.hwnd || !C.wh || C.switchTo >= 0) {
+        return;
+    }
+    if (!C.whGallery) {
+        std::vector<WhItem> list = WhListDownloaded();
+        if (list.empty()) {
+            g_whNote = L"nothing downloaded yet";
+            Wh_Log(L"Wallhaven: no pictures in %s", WhDownloadFolder().c_str());
+            CarKick();
+            return;
+        }
+        const std::wstring cur = CurrentWallpaperPath(C.monitor);
+        int start = 0;
+        for (size_t i = 0; i < list.size(); i++) {
+            if (_wcsicmp(list[i].local.c_str(), cur.c_str()) == 0) {
+                start = (int)i;
+                break;
+            }
+        }
+        g_whNote.clear();
+        CarInstallWh(std::move(list), true, start);
+    } else {
+        std::vector<WhItem> list;
+        if (!WhSnapshot(&list) || list.empty()) {
+            g_whNote = L"no online batch loaded";
+            CarKick();
+            return;
+        }
+        const int start = std::max(0, WhCurrentIndex(list, C.monitor));
+        g_whNote.clear();
+        CarInstallWh(std::move(list), false, start);
+    }
+}
+
+// W: switch the picker between Images, Wallpaper Engine and Wallhaven in
+// place. `only` >= 0 goes to that mode only (0 images, 1 WE, 2 Wallhaven).
+void CarToggleMode(int only = -1) {
     CarouselState& C = g_car;
     if (!C.hwnd || C.switchTo >= 0) {
         return;
     }
-    const bool want = !C.we;
+    const int curMode = C.wh ? 2 : C.we ? 1 : 0;
+    int cand[2] = {(curMode + 1) % 3, (curMode + 2) % 3};
+    if (only < 0 && (g_whSwitchPending || g_weSwitchPending)) {
+        // W pressed again while a mode is still loading: stop waiting for it
+        // and go on to the next mode.
+        const int skipped = g_whSwitchPending ? 2 : 1;
+        g_whSwitchPending = false;
+        g_weSwitchPending = false;
+        cand[0] = (skipped + 1) % 3;
+        cand[1] = (skipped + 2) % 3;
+        SetSwitchNote(skipped == 2
+                          ? L"Wallhaven skipped (it keeps loading in the background)"
+                          : L"Wallpaper Engine skipped (it keeps scanning in the background)");
+    }
+    const int candCount = only >= 0 ? 1 : 2;
+    if (only >= 0) {
+        cand[0] = only;
+    }
+    int want = -1;
+    std::wstring why;  // why a mode was skipped (shown in the picker)
     std::vector<std::wstring> paths, names, jsons;
-    if (want) {
-        WeRefreshIfStale();
-        std::vector<WeItem> list;
-        if (!WeSnapshot(&list)) {
-            Wh_Log(L"Wallpaper Engine list is still being scanned");
-            g_weSwitchPending = true;  // switches when the scan is done
-            WeStartScan();
-            return;
+    std::vector<WhItem> whItems;
+    for (int ci = 0; ci < candCount && want < 0; ci++) {
+        const int m = cand[ci];
+        if (only < 0 && m == curMode) {
+            continue;
         }
-        if (list.empty()) {
-            Wh_Log(L"No Wallpaper Engine wallpapers found; staying in Images");
-            return;
-        }
-        for (const auto& it : list) {
-            paths.push_back(it.preview);
-            names.push_back(it.title);
-            jsons.push_back(it.json);
-        }
-    } else {
-        paths = ListWallpapers(g_cfg.folder);
-        if (paths.empty()) {
-            Wh_Log(L"No images in the folder; staying in Wallpaper Engine");
-            return;
+        paths.clear();
+        names.clear();
+        jsons.clear();
+        whItems.clear();
+        if (m == 1) {
+            WeRefreshIfStale();
+            std::vector<WeItem> list;
+            if (!WeSnapshot(&list)) {
+                Wh_Log(L"Wallpaper Engine list is still being scanned");
+                g_weSwitchPending = true;  // switches when the scan is done
+                WeStartScan();
+                CarKick();  // shows "Scanning Wallpaper Engine..." at once
+                return;
+            }
+            if (list.empty()) {
+                Wh_Log(L"No Wallpaper Engine wallpapers found");
+                why = L"No Wallpaper Engine wallpapers found";
+                continue;
+            }
+            for (const auto& it : list) {
+                paths.push_back(it.preview);
+                names.push_back(it.title);
+                jsons.push_back(it.json);
+            }
+            want = 1;
+        } else if (m == 2) {
+            if (!WhAvailable()) {
+                Wh_Log(L"Wallhaven: set an API key in the settings to unlock this mode");
+                why = L"Wallhaven needs an API key (see the mod settings)";
+                continue;
+            }
+            if (!WhSnapshot(&whItems)) {
+                Wh_Log(L"Wallhaven list is still loading");
+                g_whSwitchPending = true;  // switches when the search is done
+                if (!g_whScanning) {
+                    WhStartScan(1);
+                }
+                CarKick();  // shows "Loading Wallhaven..." at once
+                return;
+            }
+            if (whItems.empty()) {
+                Wh_Log(L"No Wallhaven results (check the API key, the filters and the log)");
+                why = g_whFailed
+                          ? L"Wallhaven failed to load (check the API key and internet, see the mod log)"
+                          : L"Wallhaven found no pictures for these filters";
+                if (only < 0 && !g_whScanning) {
+                    WhStartScan(1);  // try again for the next press
+                }
+                continue;
+            }
+            for (const auto& it : whItems) {
+                paths.push_back(it.thumb);
+                names.push_back(it.title);
+            }
+            want = 2;
+        } else {
+            paths = ListWallpapers(g_cfg.folder);
+            if (paths.empty()) {
+                Wh_Log(L"No images in the folder");
+                why = L"No images in the folder";
+                continue;
+            }
+            want = 0;
         }
     }
+    if (!why.empty()) {
+        SetSwitchNote(why);
+    }
+    if (want < 0) {
+        CarKick();
+        return;
+    }
     g_weSwitchPending = false;
-    g_weMode = want;
-    Wh_SetIntValue(L"pickedWeMode", want ? 1 : 0);
+    g_whSwitchPending = false;
+    g_weMode = want == 1;
+    g_whMode = want == 2;
+    UserSetInt(L"pickedWeMode", want);
 
     // Drop what the other list was loading, and start clean.
     C.generation = ++g_carouselGeneration;
-    C.we = want;
+    C.we = want == 1;
+    C.wh = want == 2;
+    C.whGallery = false;
+    C.whItems = std::move(whItems);
     C.paths = std::move(paths);
     C.names = std::move(names);
     C.jsons = std::move(jsons);
@@ -11075,10 +14450,12 @@ void CarToggleMode() {
 
     // Start at the wallpaper that is active now, if it is in the list.
     int start = -1;
-    if (want) {
+    if (want == 1) {
         start = WeCurrentIndex(C.jsons);
+    } else if (want == 2) {
+        start = WhCurrentIndex(C.whItems, C.monitor);
     } else {
-        start = IndexOfPath(C.paths, CurrentWallpaperPath(C.monitor));
+        start = IndexOfPath(C.paths, SelectedPathFor(C.monitor));
         if (start < 0) start = IndexOfPath(C.paths, g_lastPath);
     }
     C.target = std::max(0, start);
@@ -11119,6 +14496,668 @@ void CarToggleMode() {
     CarKick();
 }
 
+
+// ---------------------------------------------------------------------------
+// Saved folders: Tab in the picker opens a small list of the folders you have
+// used. 1-9 jumps to one, the cross removes it from the list.
+// ---------------------------------------------------------------------------
+
+constexpr size_t kFolderMax = 9;
+constexpr PCWSTR kFolderClass = L"FastWallpaperSwitcherFolders";
+bool g_folderClassRegistered = false;
+
+std::wstring FolderNormalize(std::wstring p) {
+    while (p.size() > 3 && (p.back() == L'\\' || p.back() == L'/')) {
+        p.pop_back();
+    }
+    return p;
+}
+
+std::vector<std::wstring> FolderHistoryLoad() {
+    const std::wstring raw = GetStoredString(L"folderHistory");
+    std::vector<std::wstring> out;
+    size_t start = 0;
+    while (start <= raw.size() && out.size() < kFolderMax) {
+        size_t end = raw.find(L'|', start);
+        if (end == std::wstring::npos) {
+            end = raw.size();
+        }
+        const std::wstring p = FolderNormalize(raw.substr(start, end - start));
+        start = end + 1;
+        if (p.empty()) {
+            continue;
+        }
+        bool dup = false;
+        for (const auto& o : out) {
+            dup = dup || _wcsicmp(o.c_str(), p.c_str()) == 0;
+        }
+        if (!dup) {
+            out.push_back(p);
+        }
+    }
+    return out;
+}
+
+void FolderHistorySave(const std::vector<std::wstring>& list) {
+    std::wstring s;
+    for (const auto& p : list) {
+        s += (s.empty() ? L"" : L"|") + p;
+    }
+    UserSetString(L"folderHistory", s.c_str());
+}
+
+void FolderHistoryAdd(const std::wstring& folder) {
+    const std::wstring p = FolderNormalize(folder);
+    if (p.empty() || !PathFileExists(p.c_str())) {
+        return;
+    }
+    std::vector<std::wstring> list = FolderHistoryLoad();
+    for (const auto& o : list) {
+        if (_wcsicmp(o.c_str(), p.c_str()) == 0) {
+            return;
+        }
+    }
+    list.push_back(p);
+    while (list.size() > kFolderMax) {
+        list.erase(list.begin());
+    }
+    FolderHistorySave(list);
+}
+
+struct FolderRow {
+    std::wstring path, name, dir;
+    bool exists = true, current = false;
+};
+
+struct FolderOverlay {
+    HWND hwnd = nullptr;
+    LayeredCanvas canvas;
+    std::vector<FolderRow> rows;
+    int sel = 0;  // rows.size() = the "Add folder" row
+    int hoverCross = -1;
+    bool tracking = false, timer = false;
+    float s = 1, margin = 0, width = 0, height = 0, rowH = 0, headerH = 0,
+          footerH = 0, pad = 0, sepGap = 0;
+    float hiY = 0;  // top of the sliding highlight
+    SIZE size{};
+    POINT pos{};
+    RECT monitor{};
+    double openStart = 0, lastTick = 0;
+    std::wstring note;
+    ComPtr<IDWriteTextFormat> fHead, fName, fPath;
+};
+FolderOverlay g_fo;
+
+void FoClose() {
+    HWND h = g_fo.hwnd;
+    if (!h) {
+        return;
+    }
+    g_fo.hwnd = nullptr;  // (messages sent while it is destroyed see no window)
+    DestroyWindow(h);
+    g_fo.canvas.Destroy();
+    g_fo = FolderOverlay();
+}
+
+// ---- Geometry ----
+
+float FoRowTop(int i) {
+    const FolderOverlay& F = g_fo;
+    const bool add = i == (int)F.rows.size();
+    return F.margin + F.headerH + i * F.rowH + (add ? F.sepGap : 0.0f);
+}
+
+D2D1_RECT_F FoRowRect(int i) {
+    const FolderOverlay& F = g_fo;
+    const float top = FoRowTop(i);
+    return {F.margin + F.pad, top, F.margin + F.width - F.pad, top + F.rowH};
+}
+
+D2D1_RECT_F FoCrossRect(int i) {
+    const D2D1_RECT_F r = FoRowRect(i);
+    const float d = std::round(22 * g_fo.s);
+    const float cy = (r.top + r.bottom) / 2;
+    const float right = r.right - std::round(10 * g_fo.s);
+    return {right - d, cy - d / 2, right, cy + d / 2};
+}
+
+int FoRowAt(float x, float y) {
+    const int n = (int)g_fo.rows.size();
+    for (int i = 0; i <= n; i++) {
+        const D2D1_RECT_F r = FoRowRect(i);
+        if (x >= r.left && x <= r.right && y >= r.top && y < r.bottom) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+bool FoOnCross(int i, float x, float y) {
+    if (i < 0 || i >= (int)g_fo.rows.size()) {
+        return false;
+    }
+    const D2D1_RECT_F c = FoCrossRect(i);
+    const float pad = 4 * g_fo.s;
+    return x >= c.left - pad && x <= c.right + pad && y >= c.top - pad &&
+           y <= c.bottom + pad;
+}
+
+void FoLayout() {
+    FolderOverlay& F = g_fo;
+    const float s = F.s;
+    const int n = (int)F.rows.size();
+    const float mw = (float)(F.monitor.right - F.monitor.left);
+    const float mh = (float)(F.monitor.bottom - F.monitor.top);
+    F.margin = std::round(40 * s);
+    F.width = std::round(std::min(440 * s, mw * 0.9f - 2 * F.margin));
+    F.pad = std::round(8 * s);
+    F.headerH = std::round(50 * s);
+    F.footerH = std::round(42 * s);
+    F.sepGap = std::round(10 * s);
+    const float room =
+        mh * 0.9f - 2 * F.margin - F.headerH - F.footerH - F.sepGap;
+    F.rowH = std::clamp(std::floor(room / (float)(n + 1)), std::round(36 * s),
+                        std::round(54 * s));
+    F.height = F.headerH + (n + 1) * F.rowH + F.sepGap + F.footerH;
+    F.size = {(LONG)(F.width + 2 * F.margin), (LONG)(F.height + 2 * F.margin)};
+    F.pos = {F.monitor.left + (LONG)((mw - F.size.cx) / 2),
+             F.monitor.top + (LONG)((mh - F.size.cy) / 2)};
+}
+
+void FoBuildRows() {
+    FolderOverlay& F = g_fo;
+    F.rows.clear();
+    const std::wstring inUse = FolderNormalize(g_cfg.folder);
+    for (const std::wstring& p : FolderHistoryLoad()) {
+        FolderRow r;
+        r.path = p;
+        const size_t cut = p.find_last_of(L'\\');
+        if (p.size() <= 3 || cut == std::wstring::npos || cut + 1 >= p.size()) {
+            r.name = p;
+            r.dir = L"Drive root";
+        } else {
+            r.name = p.substr(cut + 1);
+            r.dir = p.substr(0, cut);
+            if (r.dir.size() == 2) {
+                r.dir += L'\\';
+            }
+        }
+        r.exists = PathFileExists(p.c_str()) != FALSE;
+        r.current = !g_car.we && !g_car.wh &&
+                    _wcsicmp(inUse.c_str(), p.c_str()) == 0;
+        F.rows.push_back(std::move(r));
+    }
+}
+
+// ---- Drawing ----
+
+ComPtr<IDWriteTextFormat> FoFormat(DWRITE_FONT_WEIGHT weight, float size) {
+    ComPtr<IDWriteTextFormat> f;
+    g_car.dwrite->CreateTextFormat(L"Segoe UI Variable Text", nullptr, weight,
+                                   DWRITE_FONT_STYLE_NORMAL,
+                                   DWRITE_FONT_STRETCH_NORMAL, size, L"",
+                                   f.GetAddressOf());
+    if (f) {
+        f->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
+        ComPtr<IDWriteInlineObject> ellipsis;
+        if (SUCCEEDED(g_car.dwrite->CreateEllipsisTrimmingSign(
+                f.Get(), ellipsis.GetAddressOf()))) {
+            const DWRITE_TRIMMING trimming{DWRITE_TRIMMING_GRANULARITY_CHARACTER,
+                                           0, 0};
+            f->SetTrimming(&trimming, ellipsis.Get());
+        }
+    }
+    return f;
+}
+
+// A line of text in a box, centered vertically (trimmed with "..." if long).
+void FoText(ID2D1DCRenderTarget* t,
+            ID2D1SolidColorBrush* brush,
+            const std::wstring& str,
+            IDWriteTextFormat* fmt,
+            float x,
+            float y,
+            float w,
+            float h,
+            const D2D1_COLOR_F& col,
+            DWRITE_TEXT_ALIGNMENT align = DWRITE_TEXT_ALIGNMENT_LEADING) {
+    ComPtr<IDWriteTextLayout> layout;
+    if (!fmt || FAILED(g_car.dwrite->CreateTextLayout(
+                    str.c_str(), (UINT32)str.size(), fmt, std::max(1.0f, w),
+                    std::max(1.0f, h), layout.GetAddressOf()))) {
+        return;
+    }
+    layout->SetTextAlignment(align);
+    layout->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
+    brush->SetColor(col);
+    t->DrawTextLayout(D2D1::Point2F(x, y), layout.Get(), brush);
+}
+
+void FoDraw() {
+    FolderOverlay& F = g_fo;
+    if (!F.hwnd || !F.canvas.Begin(F.size)) {
+        return;
+    }
+    ID2D1DCRenderTarget* t = F.canvas.target.Get();
+    ComPtr<ID2D1SolidColorBrush> brushPtr;
+    t->CreateSolidColorBrush(D2D1::ColorF(1, 1, 1, 1), brushPtr.GetAddressOf());
+    if (!brushPtr) {
+        F.canvas.End(F.hwnd, F.pos, 0);
+        return;
+    }
+    ID2D1SolidColorBrush* b = brushPtr.Get();
+    const float s = F.s;
+    const int n = (int)F.rows.size();
+    const double now = NowSeconds();
+    const float p = (float)std::clamp((now - F.openStart) / 0.16, 0.0, 1.0);
+    const float e = 1.0f - std::pow(1.0f - p, 3.0f);  // fade + a small rise
+    t->SetTransform(D2D1::Matrix3x2F::Translation(0.0f, (1.0f - e) * 8.0f * s));
+
+    // Panel: one soft shadow, the glass, a hairline edge.
+    const float M = F.margin;
+    const D2D1_RECT_F panel{M, M, M + F.width, M + F.height};
+    const float R = std::round(16 * s);
+    for (int i = 4; i >= 1; i--) {
+        const float g = i * 5 * s;
+        b->SetColor(D2D1::ColorF(0, 0, 0, 0.05f));
+        t->FillRoundedRectangle({{panel.left - g, panel.top - g + 8 * s,
+                                  panel.right + g, panel.bottom + g + 8 * s},
+                                 R + g, R + g},
+                                b);
+    }
+    b->SetColor(D2D1::ColorF(0.07f, 0.075f, 0.09f, 0.94f));
+    t->FillRoundedRectangle({panel, R, R}, b);
+    b->SetColor(D2D1::ColorF(1, 1, 1, 0.08f));
+    t->DrawRoundedRectangle({panel, R, R}, b, 1.0f);
+
+    // Title.
+    FoText(t, b, L"Folders", F.fHead.Get(), panel.left + F.pad + 10 * s,
+           M + 14 * s, F.width * 0.5f, 22 * s, D2D1::ColorF(1, 1, 1, 0.45f));
+
+    // The highlight slides between rows.
+    {
+        const D2D1_RECT_F r = FoRowRect(0);
+        const float in = 2 * s, rr = std::round(10 * s);
+        b->SetColor(D2D1::ColorF(1, 1, 1, 0.07f));
+        t->FillRoundedRectangle({{r.left, F.hiY + in, r.right, F.hiY + F.rowH - in},
+                                 rr, rr},
+                                b);
+    }
+
+    // A hairline above "Add folder".
+    {
+        const D2D1_RECT_F r = FoRowRect(n);
+        b->SetColor(D2D1::ColorF(1, 1, 1, 0.06f));
+        t->DrawLine(D2D1::Point2F(r.left + 10 * s, r.top - F.sepGap / 2),
+                    D2D1::Point2F(r.right - 10 * s, r.top - F.sepGap / 2), b,
+                    1.0f);
+    }
+
+    for (int i = 0; i <= n; i++) {
+        const D2D1_RECT_F r = FoRowRect(i);
+        const float cy = (r.top + r.bottom) / 2;
+        const bool add = i == n;
+        const bool sel = F.sel == i;
+        const bool ok = add || F.rows[i].exists;
+        const float numX = r.left + 8 * s, numW = 28 * s;
+        const float tx = r.left + std::round(46 * s);
+        float textRight = r.right - std::round(14 * s);
+
+        if (add) {
+            // A plus in the number column.
+            const float px = numX + numW / 2, a = 5 * s;
+            b->SetColor(D2D1::ColorF(1, 1, 1, sel ? 0.8f : 0.45f));
+            t->DrawLine(D2D1::Point2F(px - a, cy), D2D1::Point2F(px + a, cy), b,
+                        std::max(1.2f, 1.5f * s));
+            t->DrawLine(D2D1::Point2F(px, cy - a), D2D1::Point2F(px, cy + a), b,
+                        std::max(1.2f, 1.5f * s));
+            FoText(t, b, L"F", F.fPath.Get(), r.right - 36 * s, r.top, 22 * s,
+                   F.rowH, D2D1::ColorF(1, 1, 1, 0.28f),
+                   DWRITE_TEXT_ALIGNMENT_TRAILING);
+            textRight = r.right - 44 * s;
+            FoText(t, b, L"Add folder\u2026", F.fName.Get(), tx, r.top,
+                   std::max(20.0f, textRight - tx), F.rowH,
+                   D2D1::ColorF(1, 1, 1, sel ? 0.95f : 0.60f));
+            continue;
+        }
+
+        // The folder in use: a thin accent bar on the left edge.
+        if (F.rows[i].current) {
+            b->SetColor(D2D1::ColorF(0.55f, 0.85f, 1.0f, 0.95f));
+            t->FillRoundedRectangle(
+                {{r.left + 3 * s, cy - 8 * s, r.left + 5.5f * s, cy + 8 * s},
+                 1.5f * s, 1.5f * s},
+                b);
+        }
+
+        FoText(t, b, std::to_wstring(i + 1), F.fHead.Get(), numX, r.top, numW,
+               F.rowH, D2D1::ColorF(1, 1, 1, sel ? 0.75f : 0.35f),
+               DWRITE_TEXT_ALIGNMENT_CENTER);
+
+        // The cross: faint on every row, brighter on the selected one.
+        const D2D1_RECT_F c = FoCrossRect(i);
+        const float ccx = (c.left + c.right) / 2, ccy = (c.top + c.bottom) / 2;
+        const bool hov = F.hoverCross == i;
+        if (hov) {
+            b->SetColor(D2D1::ColorF(1, 1, 1, 0.10f));
+            t->FillEllipse(D2D1::Ellipse(D2D1::Point2F(ccx, ccy),
+                                         (c.right - c.left) / 2,
+                                         (c.bottom - c.top) / 2),
+                           b);
+        }
+        b->SetColor(D2D1::ColorF(1, 1, 1, hov ? 0.9f : sel ? 0.5f : 0.2f));
+        const float a = 3.6f * s, lw = std::max(1.2f, 1.3f * s);
+        t->DrawLine(D2D1::Point2F(ccx - a, ccy - a),
+                    D2D1::Point2F(ccx + a, ccy + a), b, lw);
+        t->DrawLine(D2D1::Point2F(ccx - a, ccy + a),
+                    D2D1::Point2F(ccx + a, ccy - a), b, lw);
+        textRight = c.left - 8 * s;
+
+        const float tw = std::max(20.0f, textRight - tx);
+        FoText(t, b, F.rows[i].name, F.fName.Get(), tx, cy - 18 * s, tw, 17 * s,
+               D2D1::ColorF(1, 1, 1, ok ? 0.92f : 0.40f));
+        FoText(t, b, ok ? F.rows[i].dir : std::wstring(L"Folder not found"),
+               F.fPath.Get(), tx, cy + 1 * s, tw, 15 * s,
+               ok ? D2D1::ColorF(1, 1, 1, 0.38f)
+                  : D2D1::ColorF(1.0f, 0.72f, 0.45f, 0.85f));
+    }
+
+    // Footer: the keys, or a short message.
+    const bool noteOn = !F.note.empty();
+    FoText(t, b,
+           noteOn ? F.note
+                  : std::wstring(L"1\u20139 open     \u2191\u2193 move     "
+                                 L"Del remove     Esc close"),
+           F.fPath.Get(), panel.left, panel.bottom - F.footerH, F.width,
+           F.footerH - 6 * s,
+           noteOn ? D2D1::ColorF(1.0f, 0.72f, 0.45f, 0.95f)
+                  : D2D1::ColorF(1, 1, 1, 0.30f),
+           DWRITE_TEXT_ALIGNMENT_CENTER);
+
+    t->SetTransform(D2D1::Matrix3x2F::Identity());
+    F.canvas.End(F.hwnd, F.pos, (BYTE)std::clamp(e * 255.0f, 0.0f, 255.0f));
+}
+
+// Runs the 10 ms timer while something moves (the opening, the highlight).
+void FoTick() {
+    FolderOverlay& F = g_fo;
+    if (!F.hwnd) {
+        return;
+    }
+    const double now = NowSeconds();
+    const double dt = std::min(0.05, now - F.lastTick);
+    F.lastTick = now;
+    const float goal = FoRowTop(F.sel);
+    const bool gliding = std::fabs(goal - F.hiY) > 0.4f;
+    F.hiY = gliding ? F.hiY + (goal - F.hiY) * (float)(1 - std::exp(-dt * 24))
+                    : goal;
+    FoDraw();
+    if (!gliding && now - F.openStart >= 0.2) {
+        KillTimer(F.hwnd, 1);
+        F.timer = false;
+    }
+}
+
+void FoKick() {
+    FolderOverlay& F = g_fo;
+    if (F.hwnd && !F.timer) {
+        F.timer = true;
+        F.lastTick = NowSeconds();
+        SetTimer(F.hwnd, 1, 10, nullptr);
+    }
+}
+
+// ---- Actions ----
+
+void FoNote(const std::wstring& msg) {
+    FolderOverlay& F = g_fo;
+    if (!F.hwnd) {
+        return;
+    }
+    F.note = msg;
+    SetTimer(F.hwnd, 2, 2600, nullptr);  // (clears the message afterwards)
+    FoKick();
+}
+
+void FoRemove(int i) {
+    FolderOverlay& F = g_fo;
+    if (!F.hwnd || i < 0 || i >= (int)F.rows.size()) {
+        return;
+    }
+    F.rows.erase(F.rows.begin() + i);
+    std::vector<std::wstring> keep;
+    for (const FolderRow& r : F.rows) {
+        keep.push_back(r.path);
+    }
+    FolderHistorySave(keep);
+    F.sel = std::min(F.sel, (int)F.rows.size());
+    F.hoverCross = -1;
+    FoLayout();
+    SetWindowPos(F.hwnd, HWND_TOPMOST, F.pos.x, F.pos.y, F.size.cx, F.size.cy,
+                 SWP_NOACTIVATE);
+    FoKick();
+}
+
+void FoAddFolder() {
+    HWND picker = g_car.hwnd;
+    FoClose();
+    if (picker) {
+        DestroyWindow(picker);
+    }
+    PostMessage(g_hwnd, WM_APP_PICKFOLDER, 0, 0);
+}
+
+void FoSwitch(int i) {
+    FolderOverlay& F = g_fo;
+    if (!F.hwnd || i < 0 || i >= (int)F.rows.size() || g_car.switchTo >= 0) {
+        return;
+    }
+    const std::wstring path = F.rows[i].path;
+    if (F.rows[i].current) {
+        FoClose();  // already this one
+        return;
+    }
+    if (!PathFileExists(path.c_str())) {
+        FoNote(L"Folder not found  \u00B7  Del removes it from the list");
+        return;
+    }
+    if (ListWallpapers(path).empty()) {
+        FoNote(L"No pictures in this folder");
+        return;
+    }
+    g_cfg.folder = path;
+    UserSetString(L"pickedFolder", path.c_str());
+    FoClose();
+    CarToggleMode(0);  // reloads the picker in place with the new folder
+}
+
+void FoKey(WPARAM vk) {
+    FolderOverlay& F = g_fo;
+    const int n = (int)F.rows.size();
+    if (vk == VK_ESCAPE || vk == VK_TAB) {
+        FoClose();
+        return;
+    }
+    int digit = -1;
+    if (vk >= '1' && vk <= '9') {
+        digit = (int)(vk - '1');
+    } else if (vk >= VK_NUMPAD1 && vk <= VK_NUMPAD9) {
+        digit = (int)(vk - VK_NUMPAD1);
+    }
+    if (digit >= 0) {
+        if (digit < n) {
+            FoSwitch(digit);
+        }
+        return;
+    }
+    switch (vk) {
+        case VK_UP:
+        case VK_DOWN:
+            F.sel = (F.sel + (vk == VK_UP ? n : 1)) % (n + 1);
+            F.hoverCross = -1;
+            FoKick();
+            break;
+        case VK_RETURN:
+        case VK_SPACE:
+            if (F.sel == n) {
+                FoAddFolder();
+            } else {
+                FoSwitch(F.sel);
+            }
+            break;
+        case VK_DELETE:
+            FoRemove(F.sel);
+            break;
+        case 'F':
+            FoAddFolder();
+            break;
+    }
+}
+
+LRESULT CALLBACK FoProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
+    FolderOverlay& F = g_fo;
+    switch (msg) {
+        case WM_ERASEBKGND:
+            return 1;
+        case WM_MOUSEACTIVATE:
+            return MA_NOACTIVATE;  // the picker keeps the keyboard
+        case WM_MOUSEWHEEL:
+            return 0;
+        case WM_TIMER:
+            if (wParam == 2) {
+                KillTimer(hwnd, 2);
+                F.note.clear();
+                FoKick();
+            } else {
+                FoTick();
+            }
+            return 0;
+        case WM_SETCURSOR:
+            if (LOWORD(lParam) == HTCLIENT && F.hwnd) {
+                POINT pt{};
+                GetCursorPos(&pt);
+                ScreenToClient(hwnd, &pt);
+                if (FoRowAt((float)pt.x, (float)pt.y) >= 0) {
+                    SetCursor(LoadCursor(nullptr, IDC_HAND));
+                    return TRUE;
+                }
+            }
+            break;
+        case WM_MOUSEMOVE: {
+            if (!F.hwnd) {
+                return 0;
+            }
+            if (!F.tracking) {
+                TRACKMOUSEEVENT te{sizeof(te), TME_LEAVE, hwnd, 0};
+                TrackMouseEvent(&te);
+                F.tracking = true;
+            }
+            const float x = (float)GET_X_LPARAM(lParam);
+            const float y = (float)GET_Y_LPARAM(lParam);
+            const int row = FoRowAt(x, y);
+            const int cross = FoOnCross(row, x, y) ? row : -1;
+            if ((row >= 0 && row != F.sel) || cross != F.hoverCross) {
+                if (row >= 0) {
+                    F.sel = row;
+                }
+                F.hoverCross = cross;
+                FoKick();
+            }
+            return 0;
+        }
+        case WM_MOUSELEAVE:
+            F.tracking = false;
+            if (F.hwnd && F.hoverCross >= 0) {
+                F.hoverCross = -1;
+                FoKick();
+            }
+            return 0;
+        case WM_LBUTTONUP: {
+            if (!F.hwnd) {
+                return 0;
+            }
+            const float x = (float)GET_X_LPARAM(lParam);
+            const float y = (float)GET_Y_LPARAM(lParam);
+            const int row = FoRowAt(x, y);
+            if (row < 0) {
+                const bool inPanel = x >= F.margin && x <= F.margin + F.width &&
+                                     y >= F.margin && y <= F.margin + F.height;
+                if (!inPanel) {
+                    FoClose();
+                }
+            } else if (row == (int)F.rows.size()) {
+                FoAddFolder();
+            } else if (FoOnCross(row, x, y)) {
+                FoRemove(row);
+            } else {
+                FoSwitch(row);
+            }
+            return 0;
+        }
+    }
+    return DefWindowProc(hwnd, msg, wParam, lParam);
+}
+
+void FoOpen() {
+    CarouselState& C = g_car;
+    FolderOverlay& F = g_fo;
+    if (F.hwnd) {
+        FoClose();
+        return;
+    }
+    if (!C.hwnd || !C.d2d || !C.dwrite) {
+        return;
+    }
+    if (!g_folderClassRegistered) {
+        WNDCLASS wc{};
+        wc.lpfnWndProc = FoProc;
+        wc.hInstance = GetModuleHandle(nullptr);
+        wc.hCursor = LoadCursor(nullptr, IDC_ARROW);
+        wc.lpszClassName = kFolderClass;
+        if (!RegisterClass(&wc)) {
+            return;
+        }
+        g_folderClassRegistered = true;
+    }
+    if (!g_cfg.folder.empty()) {
+        FolderHistoryAdd(g_cfg.folder);  // the folder in use is always listed
+    }
+    F = FolderOverlay();
+    F.s = C.scale;
+    F.monitor = C.monitor;
+    FoBuildRows();
+    for (size_t i = 0; i < F.rows.size(); i++) {
+        if (F.rows[i].current) {
+            F.sel = (int)i;
+            break;
+        }
+    }
+    FoLayout();
+    F.hwnd = CreateWindowEx(
+        WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE,
+        kFolderClass, L"", WS_POPUP, F.pos.x, F.pos.y, F.size.cx, F.size.cy,
+        nullptr, nullptr, GetModuleHandle(nullptr), nullptr);
+    if (!F.hwnd) {
+        return;
+    }
+    if (!F.canvas.Create(C.d2d.Get())) {
+        DestroyWindow(F.hwnd);
+        F.hwnd = nullptr;
+        return;
+    }
+    F.canvas.target->SetDpi(96.0f, 96.0f);  // (1 unit = 1 pixel)
+    F.fHead = FoFormat(DWRITE_FONT_WEIGHT_SEMI_BOLD, 12 * F.s);
+    F.fName = FoFormat(DWRITE_FONT_WEIGHT_SEMI_BOLD, 13.5f * F.s);
+    F.fPath = FoFormat(DWRITE_FONT_WEIGHT_NORMAL, 11 * F.s);
+    F.hiY = FoRowTop(F.sel);
+    F.openStart = NowSeconds();
+    FoDraw();
+    ShowWindow(F.hwnd, SW_SHOWNOACTIVATE);
+    SetWindowPos(F.hwnd, HWND_TOPMOST, 0, 0, 0, 0,
+                 SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+    FoKick();
+}
+
 LRESULT CALLBACK CarouselProc(HWND hwnd,
                               UINT msg,
                               WPARAM wParam,
@@ -11128,6 +15167,16 @@ LRESULT CALLBACK CarouselProc(HWND hwnd,
         case WM_ERASEBKGND:
             return 1;
         case WM_TIMER:
+            if (wParam == 3) {
+                // Slow tick: keeps the loading line up to date (seconds,
+                // counters) and clears it when it is over.
+                const bool show = !CarStatusText().empty();
+                if (show || C.statusShown) {
+                    C.statusShown = show;
+                    CarKick();
+                }
+                return 0;
+            }
             CarTick();
             // Wait for the screen's next refresh, so frames are evenly spaced.
             if (C.timer) {
@@ -11140,6 +15189,9 @@ LRESULT CALLBACK CarouselProc(HWND hwnd,
             }
             return 0;
         case WM_MOUSEWHEEL: {
+            if (g_fo.hwnd) {
+                return 0;
+            }
             const int delta = GET_WHEEL_DELTA_WPARAM(wParam);
             if (C.fish) {
                 C.fishScrollTarget = std::clamp(
@@ -11165,6 +15217,9 @@ LRESULT CALLBACK CarouselProc(HWND hwnd,
             return 0;
         }
         case WM_MOUSEMOVE:
+            if (g_fo.hwnd) {
+                return 0;
+            }
             if (C.fish) {
                 const POINT p{GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)};
                 if (C.fishDrag) {
@@ -11220,6 +15275,14 @@ LRESULT CALLBACK CarouselProc(HWND hwnd,
             }
             return 0;
         case WM_KEYDOWN:
+            if (g_fo.hwnd) {
+                FoKey(wParam);  // the folder list is open: it takes the keys
+                return 0;
+            }
+            if (wParam == VK_TAB) {
+                FoOpen();
+                return 0;
+            }
             switch (wParam) {
                 case VK_ESCAPE:
                     DestroyWindow(hwnd);
@@ -11276,14 +15339,18 @@ LRESULT CALLBACK CarouselProc(HWND hwnd,
                     break;
                 case VK_DELETE:
                     if (UsesSubject(CarTransition())) {
-                        Wh_DeleteValue(
-                            InkSubjectKey(C.paths[CarIndex(C.target)]).c_str());
+                        const int di = CarIndex(C.target);
+                        UserDeleteValue(
+                            InkSubjectKey(C.wh && di < (int)C.whItems.size()
+                                              ? WhLocalPath(C.whItems[di])
+                                              : C.paths[di])
+                                .c_str());
                     }
                     break;
                 case 'T':
                     CarTransition() =
                         (CarTransition() + 1) % (int)Transition::Count;
-                    Wh_SetIntValue(C.we ? L"pickedWeTransition"
+                    UserSetInt(C.we ? L"pickedWeTransition"
                                         : L"pickedTransition",
                                    CarTransition());
                     CarKick();
@@ -11324,6 +15391,15 @@ LRESULT CALLBACK CarouselProc(HWND hwnd,
                 case 'W':
                     CarToggleMode();
                     break;
+                case 'R':
+                    WhBatchGo(+1);  // Wallhaven: next batch (the picker stays open)
+                    break;
+                case 'B':
+                    WhBatchGo(-1);  // Wallhaven: previous batch
+                    break;
+                case 'G':
+                    WhToggleGallery();  // Wallhaven: downloaded pictures <-> online batch
+                    break;
                 case 'C': {
                     // Wallpaper Engine mode only: C = choose a custom
                     // thumbnail, Shift+C = back to the Steam one.
@@ -11346,6 +15422,9 @@ LRESULT CALLBACK CarouselProc(HWND hwnd,
             }
             return 0;
         case WM_LBUTTONDOWN:
+            if (g_fo.hwnd) {
+                return 0;
+            }
             if (C.fish) {
                 C.fishDrag = true;
                 C.fishDragMoved = false;
@@ -11363,6 +15442,10 @@ LRESULT CALLBACK CarouselProc(HWND hwnd,
             }
             return 0;
         case WM_LBUTTONUP: {
+            if (g_fo.hwnd) {
+                FoClose();  // a click outside the list just closes it
+                return 0;
+            }
             // The nearest to the middle of the pictures under the mouse.
             const float x = (float)GET_X_LPARAM(lParam);
             const float y = (float)GET_Y_LPARAM(lParam);
@@ -11541,6 +15624,11 @@ LRESULT CALLBACK CarouselProc(HWND hwnd,
         }
         case WM_DESTROY: {
             KillTimer(hwnd, 1);
+            KillTimer(hwnd, 3);
+            // A picker that is gone no longer waits for a mode to load.
+            g_whSwitchPending = false;
+            g_weSwitchPending = false;
+            FoClose();
             // The picture threads are told to stop; what they posted to this
             // window, about to go, is freed here.
             g_carouselGeneration++;
@@ -11588,7 +15676,9 @@ void OpenPanel() {
         WeRefreshIfStale();
     }
     std::vector<std::wstring> paths, weNames, weJsons;
+    std::vector<WhItem> whItems;
     bool useWe = false;
+    bool useWh = false;
     if (g_weMode) {
         std::vector<WeItem> list;
         if (WeSnapshot(&list) && !list.empty()) {
@@ -11602,7 +15692,28 @@ void OpenPanel() {
             Wh_Log(L"Wallpaper Engine list not available: opening Images");
         }
     }
-    if (!useWe) {
+    if (!useWe && g_whMode) {
+        if (WhSnapshot(&whItems)) {
+            if (!whItems.empty()) {
+                for (const auto& it : whItems) {
+                    paths.push_back(it.thumb);
+                    weNames.push_back(it.title);
+                }
+                useWh = true;
+            } else {
+                Wh_Log(L"No Wallhaven results: opening Images");
+            }
+        } else {
+            // Still loading: the picker opens as soon as the list arrives.
+            g_whReopen = true;
+            g_whReopenAt = NowSeconds();
+            if (!g_whScanning) {
+                WhStartScan(1);
+            }
+            return;
+        }
+    }
+    if (!useWe && !useWh) {
         paths = ListWallpapers(g_cfg.folder);
         if (paths.empty()) {
             // No folder (or no pictures in it): ask for one.
@@ -11630,6 +15741,8 @@ void OpenPanel() {
     CarouselState& C = g_car;
     C.paths = std::move(paths);
     C.we = useWe;
+    C.wh = useWh;
+    C.whItems = std::move(whItems);
     C.names = std::move(weNames);
     C.jsons = std::move(weJsons);
     C.items.assign(C.paths.size(), CarouselItem{});
@@ -11774,10 +15887,13 @@ void OpenPanel() {
             start = WeCurrentIndex(C.jsons);
         }
     } else {
-        start = IndexOfPath(C.paths, CurrentWallpaperPath(C.monitor));
+        start = IndexOfPath(C.paths, SelectedPathFor(C.monitor));
         if (start < 0) {
             start = IndexOfPath(C.paths, g_lastPath);
         }
+    }
+    if (C.wh) {
+        start = WhCurrentIndex(C.whItems, C.monitor);
     }
     g_openAtWeJson.clear();
     if (g_cfg.weLive) {
@@ -11825,6 +15941,7 @@ void OpenPanel() {
     ShowWindow(C.hwnd, SW_SHOW);
     BringToFront(C.hwnd);
     CarKick();
+    SetTimer(C.hwnd, 3, 400, nullptr);  // slow tick for the loading line
 }
 
 // ---------------------------------------------------------------------------
@@ -11969,11 +16086,14 @@ LRESULT CALLBACK MessageProc(HWND hwnd,
         case WM_APP_RELOAD:
             LoadConfig();
             RegisterHotkeys();
+            g_listValid = false;  // (the video setting changes what is listed)
+            VwSettingsChanged();
             if (g_weScanning) {
                 g_weRescan = true;
             } else {
                 WeStartScan();
             }
+            WhApplySettings();
             return 0;
         case WM_APP_WESCAN:
             if (g_weRescan && !g_unloading) {
@@ -11982,7 +16102,7 @@ LRESULT CALLBACK MessageProc(HWND hwnd,
             } else if (g_weSwitchPending) {
                 g_weSwitchPending = false;
                 if (g_car.hwnd && !g_car.we) {
-                    CarToggleMode();
+                    CarToggleMode(1);
                 }
             }
             return 0;
@@ -12010,7 +16130,12 @@ LRESULT CALLBACK MessageProc(HWND hwnd,
         case WM_APP_PICKFOLDER: {
             const std::wstring folder = PickFolder(hwnd);
             if (!folder.empty()) {
-                Wh_SetStringValue(L"pickedFolder", folder.c_str());
+                // Remember it, and the one we are leaving, for the Tab list.
+                if (!g_cfg.folder.empty()) {
+                    FolderHistoryAdd(g_cfg.folder);
+                }
+                FolderHistoryAdd(folder);
+                UserSetString(L"pickedFolder", folder.c_str());
                 g_cfg.folder = folder;
                 // (Only with pictures in it, or it would ask again and
                 // again.)
@@ -12030,10 +16155,15 @@ LRESULT CALLBACK MessageProc(HWND hwnd,
             }
             const std::wstring subject = PickSubject(hwnd);
             if (!subject.empty()) {
-                Wh_SetStringValue(InkSubjectKey(wallpaper).c_str(),
+                UserSetString(InkSubjectKey(wallpaper).c_str(),
                                   subject.c_str());
             }
-            RequestWallpaper(wallpaper, subject, pendingWe);
+            if (g_pendingWhActive) {
+                g_pendingWhActive = false;
+                WhStartApply(g_pendingWhItem, subject);
+            } else {
+                RequestWallpaper(wallpaper, subject, pendingWe);
+            }
             return 0;
         }
         case WM_APP_WETHUMB: {
@@ -12044,18 +16174,65 @@ LRESULT CALLBACK MessageProc(HWND hwnd,
                 return 0;
             }
             if (wParam == 1) {
-                Wh_DeleteValue(WeThumbKey(json).c_str());
+                UserDeleteValue(WeThumbKey(json).c_str());
                 g_weThumbCache[json] = L"";
             } else {
                 const std::wstring image = PickThumbnail(hwnd);
                 if (!image.empty()) {
-                    Wh_SetStringValue(WeThumbKey(json).c_str(), image.c_str());
+                    UserSetString(WeThumbKey(json).c_str(), image.c_str());
                     g_weThumbCache[json] = image;
                 }
             }
             // Back to the picker, on the same wallpaper.
             g_openAtWeJson = json;
             OpenPanel();
+            return 0;
+        }
+        case WM_APP_WHSCAN:
+            if (g_unloading) {
+                return 0;
+            }
+            if (g_whRescan) {
+                g_whRescan = false;
+                if (g_whMode || g_whSwitchPending || g_whReopen ||
+                    g_whSwapWanted) {
+                    WhStartScan(1);
+                }
+            } else {
+                UserSetInt(L"lastWhPage", g_whPage);  // remember the batch
+                if (g_whSwapWanted) {
+                    g_whSwapWanted = false;
+                    if (g_car.hwnd && g_car.wh && !g_car.whGallery) {
+                        if (g_whSerial != g_whNavSerial) {
+                            CarWhRefresh();
+                        }
+                        g_whNote = g_whFailed ? L"load failed, see the mod log"
+                                              : L"";
+                        CarKick();
+                    }
+                }
+                if (g_whSwitchPending) {
+                    g_whSwitchPending = false;
+                    if (g_car.hwnd && !g_car.wh) {
+                        CarToggleMode(2);
+                    }
+                }
+                if (g_whReopen) {
+                    g_whReopen = false;
+                    // (Not if it took long: it would look like it opened by itself.)
+                    if (!g_car.hwnd && NowSeconds() - g_whReopenAt < 8.0) {
+                        OpenPanel();
+                    }
+                }
+            }
+            return 0;
+        case WM_APP_WHAPPLY: {
+            std::unique_ptr<WhApplied> done((WhApplied*)lParam);
+            if (done && !g_unloading) {
+                g_lastWhId = done->id;
+                UserSetString(L"lastWh", done->id.c_str());
+                RequestWallpaper(done->file, done->subject);
+            }
             return 0;
         }
         case WM_APP_CLOSEDIALOG:
@@ -12086,10 +16263,20 @@ DWORD WINAPI MainThreadProc(LPVOID) {
         LoadConfig();
         g_lastPath = GetStoredString(L"lastPath");
         g_lastWeJson = GetStoredString(L"lastWe");
-        g_weMode = Wh_GetIntValue(L"pickedWeMode", 0) != 0;
+        g_lastWhId = GetStoredString(L"lastWh");
+        g_whSigNow = WhSig(g_cfg.wh);
+        {
+            const int savedMode = UserGetInt(L"pickedWeMode", 0);
+            g_weMode = savedMode == 1;
+            g_whMode = savedMode == 2 && WhAvailable();
+        }
         WeStartScan();  // in the background: the first W press is instant
+        if (g_whMode) {
+            WhStartScan(1);  // Wallhaven is only searched when you use it
+        }
         RegisterHotkeys();
         ListWallpapers(g_cfg.folder);  // warm the disk and the list for the first press
+        VwRestore();  // nothing happens unless a video was playing last time
         HANDLE handles[5] = {g_events[0], g_events[1], g_events[2],
                              g_events[3], g_stop};
         bool running = true;
@@ -12131,6 +16318,10 @@ DWORD WINAPI MainThreadProc(LPVOID) {
         UnregisterClass(kDimClass, instance);
         g_dimClassRegistered = false;
     }
+    if (g_folderClassRegistered) {
+        UnregisterClass(kFolderClass, instance);
+        g_folderClassRegistered = false;
+    }
     if (SUCCEEDED(com)) {
         CoUninitialize();
     }
@@ -12143,18 +16334,6 @@ DWORD WINAPI MainThreadProc(LPVOID) {
 
 BOOL WhTool_ModInit() {
     g_unloading = false;
-    SetPriorityClass(GetCurrentProcess(), ABOVE_NORMAL_PRIORITY_CLASS);
-    // Keep this background process off the efficiency cores and the coarse
-    // timers Windows gives to throttled processes.
-    for (ULONG flag : {PROCESS_POWER_THROTTLING_EXECUTION_SPEED,
-                       PROCESS_POWER_THROTTLING_IGNORE_TIMER_RESOLUTION}) {
-        PROCESS_POWER_THROTTLING_STATE throttle{};
-        throttle.Version = PROCESS_POWER_THROTTLING_CURRENT_VERSION;
-        throttle.ControlMask = flag;
-        throttle.StateMask = 0;
-        SetProcessInformation(GetCurrentProcess(), ProcessPowerThrottling,
-                              &throttle, sizeof(throttle));
-    }
     g_stop = CreateEvent(nullptr, TRUE, FALSE, nullptr);
     g_events[ActionPicker] =
         CreateEvent(nullptr, FALSE, FALSE, L"Local\\FastWallpaper.Picker");
@@ -12174,10 +16353,10 @@ BOOL WhTool_ModInit() {
 
 void WhTool_ModSettingsChanged() {
     // What the settings page says wins over what the picker chose.
-    Wh_DeleteValue(L"pickedFolder");
-    Wh_DeleteValue(L"pickedTransition");
-    Wh_DeleteValue(L"pickedWeTransition");
-    Wh_DeleteValue(L"pickedStyle");
+    UserDeleteValue(L"pickedFolder");
+    UserDeleteValue(L"pickedTransition");
+    UserDeleteValue(L"pickedWeTransition");
+    UserDeleteValue(L"pickedStyle");
     if (g_hwnd) {
         PostMessage(g_hwnd, WM_APP_RELOAD, 0, 0);
     }
@@ -12185,6 +16364,7 @@ void WhTool_ModSettingsChanged() {
 
 void WhTool_ModUninit() {
     g_unloading = true;
+    VwShutdown();
     if (g_thread) {
         SetEvent(g_stop);
         // Ends an open file dialog (its message loop runs on that thread).
