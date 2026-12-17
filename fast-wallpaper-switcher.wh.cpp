@@ -8,7 +8,7 @@
 // @github          https://github.com/sarthakaksh
 // @include         windhawk.exe
 // @license         GPL-3.0
-// @compilerOptions -ld2d1 -ldwrite -lwindowscodecs -lole32 -lshell32 -lshlwapi -ldwmapi -lgdi32 -luser32 -luuid -loleaut32 -lmfplat -lmfreadwrite -lmfuuid -ladvapi32 -lwinhttp -ld3d11 -ldxgi
+// @compilerOptions -ld2d1 -ldwrite -lwindowscodecs -lole32 -lshell32 -lshlwapi -ldwmapi -lgdi32 -luser32 -luuid -loleaut32 -lmfplat -lmfreadwrite -lmfuuid -ladvapi32 -lwinhttp -ld3d11 -ldxgi -lruntimeobject
 // ==/WindhawkMod==
 
 // ==WindhawkModReadme==
@@ -268,6 +268,15 @@ status bars, scripts, Stream Deck, task scheduler and so on.
 PowerShell one-liner:
 
     powershell -NoProfile -WindowStyle Hidden -Command "[Threading.EventWaitHandle]::OpenExisting('Local\FastWallpaper.Picker').Set()"
+
+## Virtual desktops
+
+On Windows 11 builds 26100, 26200 and 26300 with one display, selecting a
+still picture updates all virtual desktops by default. Turn off **Use the same
+picture on all virtual desktops** before selecting a picture to keep separate
+backgrounds. This setting takes effect on the next selection. If the internal
+Explorer service is unavailable, the normal monitor wallpaper change still runs
+and Windows may restore a previous picture when switching desktops.
 
 ## Good to know
 
@@ -612,6 +621,9 @@ Screenshots, sample wallpapers, subject cutouts and companion mods are all there
 - whCacheDays: 3
   $name: Wallhaven - refresh batches and clean thumbnails after (days)
   $description: Cached result batches older than this are dropped (you get a fresh batch) and thumbnails not used for this long are deleted. 0 = keep forever. Downloaded wallpapers are never deleted.
+- allVirtualDesktops: true
+  $name: Use the same picture on all virtual desktops
+  $description: Applies to still pictures on supported Windows 11 builds with one display. Turn off to change only the current desktop.
 - videoEnabled: true
   $name: Video wallpapers
   $description: List .mp4 / .m4v / .mov / .wmv / .webm files from the wallpaper folder in the picker and play the one you pick as a live wallpaper. Nothing video-related runs until you actually pick a video. Pick any image to stop it.
@@ -659,6 +671,7 @@ Screenshots, sample wallpapers, subject cutouts and companion mods are all there
 // ==/WindhawkModSettings==
 
 #include <windows.h>
+#include <winstring.h>
 #include <windowsx.h>
 #include <d2d1.h>
 #include <dwrite.h>
@@ -845,6 +858,7 @@ std::atomic<int> g_inkRibbon{70};
 std::atomic<int> g_whipLight{0};  // Whip backdrop: 0 dark, 1 beige
 std::atomic<int> g_whipSpin{2};   // Whip spin, in half turns
 // Video wallpaper settings (read by the video thread).
+std::atomic<bool> g_allDesktops{true};
 std::atomic<bool> g_vwEnabled{true};
 std::atomic<int> g_vwFit{1};  // 0 fill, 1 cover, 2 fit
 std::atomic<int> g_vwBadge{0};  // 0 center, 1 top-right corner, 2 none
@@ -1337,6 +1351,7 @@ void LoadConfig() {
     g_holdPerMB = std::clamp(Wh_GetIntSetting(L"holdPerMB"), 0, 1000);
     g_holdMaxMs = std::clamp(Wh_GetIntSetting(L"holdMaxMs"), 200, 15000);
     g_holdAdaptive = std::clamp(Wh_GetIntSetting(L"holdAdaptive"), 0, 1000);
+    g_allDesktops = Wh_GetIntSetting(L"allVirtualDesktops") != 0;
     g_vwEnabled = Wh_GetIntSetting(L"videoEnabled") != 0;
     {
         const std::wstring fit = GetSettingString(L"videoFit");
@@ -3112,6 +3127,78 @@ bool MonitorIdFor(IDesktopWallpaper* wallpaper,
     }
     return false;
 }
+
+// Explorer's private desktop manager changed layout in Windows 11 24H2.
+// Keep this ABI limited to known build families and fall back on other builds.
+struct SwitcherDesktop : IUnknown {
+    virtual HRESULT STDMETHODCALLTYPE IsViewVisible(IUnknown*, BOOL*) = 0;
+    virtual HRESULT STDMETHODCALLTYPE GetId(GUID*) = 0;
+};
+
+struct SwitcherDesktopManager : IUnknown {
+    virtual HRESULT STDMETHODCALLTYPE GetCount(UINT*) = 0;
+    virtual HRESULT STDMETHODCALLTYPE MoveViewToDesktop(IUnknown*, SwitcherDesktop*) = 0;
+    virtual HRESULT STDMETHODCALLTYPE CanViewMoveDesktops(IUnknown*, BOOL*) = 0;
+    virtual HRESULT STDMETHODCALLTYPE GetCurrentDesktop(SwitcherDesktop**) = 0;
+    virtual HRESULT STDMETHODCALLTYPE GetDesktops(IObjectArray**) = 0;
+    virtual HRESULT STDMETHODCALLTYPE GetAdjacentDesktop(SwitcherDesktop*, int, SwitcherDesktop**) = 0;
+    virtual HRESULT STDMETHODCALLTYPE SwitchDesktop(SwitcherDesktop*) = 0;
+    virtual HRESULT STDMETHODCALLTYPE SwitchDesktopAndMoveForegroundView(SwitcherDesktop*) = 0;
+    virtual HRESULT STDMETHODCALLTYPE CreateDesktop(SwitcherDesktop**) = 0;
+    virtual HRESULT STDMETHODCALLTYPE MoveDesktop(SwitcherDesktop*, int) = 0;
+    virtual HRESULT STDMETHODCALLTYPE RemoveDesktop(SwitcherDesktop*, SwitcherDesktop*) = 0;
+    virtual HRESULT STDMETHODCALLTYPE FindDesktop(const GUID*, SwitcherDesktop**) = 0;
+    virtual HRESULT STDMETHODCALLTYPE GetDesktopSwitchIncludeExcludeViews(
+        SwitcherDesktop*, IObjectArray**, IObjectArray**) = 0;
+    virtual HRESULT STDMETHODCALLTYPE SetDesktopName(SwitcherDesktop*, HSTRING) = 0;
+    virtual HRESULT STDMETHODCALLTYPE SetDesktopWallpaper(SwitcherDesktop*, HSTRING) = 0;
+    virtual HRESULT STDMETHODCALLTYPE UpdateWallpaperPathForAllDesktops(HSTRING) = 0;
+};
+
+struct DesktopWallpaperTarget {
+    ComPtr<SwitcherDesktopManager> manager;
+    ComPtr<SwitcherDesktop> current;
+    bool all = g_allDesktops.load();
+
+    DesktopWallpaperTarget() {
+        // Windows has one image per virtual desktop. Preserve independent
+        // monitor selections when multiple displays are attached.
+        if (GetSystemMetrics(SM_CMONITORS) != 1) return;
+        OSVERSIONINFOW version{sizeof(OSVERSIONINFOW)};
+        auto getVersion = reinterpret_cast<LONG (WINAPI*)(OSVERSIONINFOW*)>(
+            GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "RtlGetVersion"));
+        if (!getVersion || getVersion(&version) != 0 ||
+            (version.dwBuildNumber != 26100 && version.dwBuildNumber != 26200 &&
+             version.dwBuildNumber != 26300)) return;
+
+        constexpr GUID shell = {0xc2f03a33,0x21f5,0x47fa,{0xb4,0xbb,0x15,0x63,0x62,0xa2,0xf2,0x39}};
+        constexpr GUID service = {0xc5e0cdca,0x7b6e,0x41b2,{0x9f,0xc4,0xd9,0x39,0x75,0xcc,0x46,0x7b}};
+        constexpr GUID iid = {0x53f5ca0b,0x158f,0x4124,{0x90,0x0c,0x05,0x71,0x58,0x06,0x0b,0x27}};
+        ComPtr<IServiceProvider> provider;
+        HRESULT hr = CoCreateInstance(shell, nullptr, CLSCTX_LOCAL_SERVER,
+                                    IID_PPV_ARGS(provider.GetAddressOf()));
+        if (SUCCEEDED(hr)) hr = provider->QueryService(service, iid,
+                reinterpret_cast<void**>(manager.GetAddressOf()));
+        if (FAILED(hr) || !manager) {
+            Wh_Log(L"Virtual desktop manager unavailable: 0x%08X", (UINT)hr);
+            return;
+        }
+        if (!all && FAILED(manager->GetCurrentDesktop(current.GetAddressOf())))
+            current.Reset();
+    }
+
+    bool Apply(PCWSTR path) const {
+        if (!manager || (!all && !current)) return false;
+        HSTRING_HEADER header{};
+        HSTRING value = nullptr;
+        if (FAILED(WindowsCreateStringReference(path, static_cast<UINT32>(wcslen(path)),
+                                                &header, &value))) return false;
+        HRESULT hr = all ? manager->UpdateWallpaperPathForAllDesktops(value)
+                         : manager->SetDesktopWallpaper(current.Get(), value);
+        if (FAILED(hr)) Wh_Log(L"Virtual desktop wallpaper failed: 0x%08X", (UINT)hr);
+        return SUCCEEDED(hr);
+    }
+};
 
 void SetMonitorWallpaper(const RECT& monitor, PCWSTR path) {
     ComPtr<IDesktopWallpaper> wallpaper;
@@ -10579,7 +10666,9 @@ DWORD WINAPI WallpaperChangeThreadProc(LPVOID parameter) {
             WeLaunch(change->weExe, L"closeWallpaper", nullptr,
                      change->monitorIndex);
         }
+        DesktopWallpaperTarget desktops;
         SetMonitorWallpaper(change->monitor, change->path.c_str());
+        desktops.Apply(change->path.c_str());
     }
     const double setTook = NowSeconds() - setStart;
     // How long to keep the still picture: the base hold, plus a bit for big
