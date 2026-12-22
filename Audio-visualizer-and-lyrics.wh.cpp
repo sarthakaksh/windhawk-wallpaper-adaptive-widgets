@@ -11835,7 +11835,7 @@ static DWORD WINAPI LyricsThreadProc(LPVOID) {
             }
             if (g_hLyricsStopEvent) {
                 if (WaitForSingleObject(
-                        g_hLyricsStopEvent, 500) == WAIT_OBJECT_0) {
+                        g_hLyricsStopEvent, 1000) == WAIT_OBJECT_0) {
                     break;
                 }
             } else {
@@ -15192,7 +15192,7 @@ static void RenderOverlay(HWND hwnd) {
             const bool perspective = PerspectiveActive();
             const bool canUseDirty =
                 g_overlayBuiltRenderMode == OVERLAY_RENDER_ULW &&
-                !g_settings.lyricsEnabled && !g_settings.albumWidgetEnabled &&
+                !g_settings.albumWidgetEnabled &&
                 !g_pForegroundImage &&
                 (!g_settings.mirroredVisualizer || perspective) &&
                 !g_settings.dynamicWidthEnabled;
@@ -15205,6 +15205,14 @@ static void RenderOverlay(HWND hwnd) {
                 RECT clipped{};
                 if (IntersectRect(&clipped, &strip, &full))
                     cur = clipped;
+                if (g_settings.lyricsEnabled && !g_settings.lyricsHidden) {
+                    RECT lyr{g_settings.lyricsX - 16, g_settings.lyricsY - 16,
+                             g_settings.lyricsX + g_settings.lyricsWidth + 16,
+                             g_settings.lyricsY + g_settings.lyricsHeight + 16};
+                    RECT lyrClipped{};
+                    if (IntersectRect(&lyrClipped, &lyr, &full))
+                        UnionRect(&cur, &cur, &lyrClipped);
+                }
             }
 
             RECT merged{};
@@ -25164,7 +25172,7 @@ static bool CanUseGpuVisualizer() {
     if (PerspectiveActive())
         return false;
     const VisualizerSettings& settings = g_settings;
-    if (!EnsureOverlayD2D())
+    if (g_settings.lyricsEnabled || !EnsureOverlayD2D())
         return false;
     if (settings.lyricsEnabled || settings.albumWidgetEnabled || g_pForegroundImage)
         return false;
@@ -25790,7 +25798,7 @@ static void CreateOverlayPresenter(HWND hwnd, int w, int h, bool composition) {
         return;
     }
     if (composition)
-        EnsureOverlayD2D();
+        (void)0;
 
     DXGI_SWAP_CHAIN_DESC1 desc{};
     desc.Width = static_cast<UINT>(w);
@@ -27190,7 +27198,7 @@ static void SaveWallpaperProfile(const VisualizerSettings& snapshot) {
 // OverlayThreadProc share it), so these statics need no synchronization.
 // Switching changes in-memory state only: there are no Wh_Set*Value calls.
 static constexpr ULONGLONG kWallpaperSwitchDebounceMs = 100;
-static constexpr ULONGLONG kWallpaperSwitchPollMs = 100;
+static constexpr ULONGLONG kWallpaperSwitchPollMs = 500;
 // Safety net: never keep the overlay hidden longer than this.
 static constexpr ULONGLONG kWallpaperHoldMaxMs = 4000;
 
@@ -28058,6 +28066,39 @@ static void ArmOverlayRenderTimer(
     SetWaitableTimer(g_hOverlayRenderTimer, &due, 0, nullptr, nullptr, FALSE);
 }
 
+static bool LyricsStaticForSkip() {
+    static const std::vector<LyricsLine>* lastLines = nullptr;
+    static std::wstring lastKey;
+    static double lastPosition = -1.0;
+    static bool lastAvailable = false;
+    static bool lastSynced = false;
+    static ULONGLONG lastChangeMs = 0;
+
+    const ULONGLONG nowMs = GetTickCount64();
+    bool changed = false;
+    {
+        std::lock_guard<std::mutex> lock(g_lyricsMutex);
+        const std::vector<LyricsLine>* lines = g_lyricsLines.get();
+        if (g_lyricsPlaying || lines != lastLines ||
+            g_lyricsTrackKey != lastKey ||
+            g_lyricsPositionSeconds != lastPosition ||
+            g_lyricsAvailable != lastAvailable ||
+            g_lyricsHasSynced != lastSynced) {
+            changed = true;
+            lastLines = lines;
+            lastKey = g_lyricsTrackKey;
+            lastPosition = g_lyricsPositionSeconds;
+            lastAvailable = g_lyricsAvailable;
+            lastSynced = g_lyricsHasSynced;
+        }
+    }
+    if (changed) {
+        lastChangeMs = nowMs;
+        return false;
+    }
+    return nowMs - lastChangeMs > 2000;
+}
+
 static void ProcessOverlayRenderTick() {
     const ULONGLONG schedulerNowQpc = OverlayQpcNow();
     const ULONGLONG previousSchedulerQpc =
@@ -28140,7 +28181,7 @@ static void ProcessOverlayRenderTick() {
             bool heightsUnchanged =
                 s_haveLastHeights && !fullscreenMonitor && !wallpaperHold &&
                 !OverlayFadeAnimating() &&
-                !g_settings.lyricsEnabled &&
+                (!g_settings.lyricsEnabled || LyricsStaticForSkip()) &&
                 g_settings.barStyle != 5 && g_settings.barStyle != 3;
             if (heightsUnchanged) {
                 for (int hi = 0; hi < heightCount; ++hi) {
@@ -28372,7 +28413,7 @@ static BOOL CALLBACK OcclusionEnumProc(HWND hwnd, LPARAM lParam) {
 static void UpdateVisualizerOcclusion() {
     const ULONGLONG nowMs = GetTickCount64();
     static ULONGLONG s_lastCheckMs = 0;
-    if (s_lastCheckMs != 0 && nowMs - s_lastCheckMs < 250)
+    if (s_lastCheckMs != 0 && nowMs - s_lastCheckMs < 500)
         return;
     s_lastCheckMs = nowMs;
 
@@ -31345,7 +31386,7 @@ static DWORD WINAPI OverlayThreadProc(LPVOID) {
 
         // Wake exactly when a pending wallpaper switch is due instead of
         // waiting for the next 100 ms tick.
-        DWORD waitTimeoutMs = liveIdle ? 1000 : 100;
+        DWORD waitTimeoutMs = liveIdle ? 1000 : 250;
         if (!liveIdle && g_wallpaperSwitchDueMs != 0 &&
             !g_layoutEditActive.load(std::memory_order_acquire)) {
             const ULONGLONG t = GetTickCount64();
