@@ -2,7 +2,7 @@
 // @id              desktop-clock-widget
 // @name            Desktop Clock Widget
 // @description     Time + date widget on the desktop with multiple styles. Remembers its position, size and style separately for every wallpaper, with a drag-to-edit layout mode.
-// @version         0.3.1          
+// @version         0.4.0          
 // @author          sarthakaksh
 // @github          https://github.com/sarthakaksh
 // @include         explorer.exe
@@ -122,6 +122,19 @@ Profiles saved by older versions load as the Classic style.
 - scriptOpacity: 45
   $name: Script style - time and date opacity (%)
   $description: 0-100. The date line is drawn a little more solid than the time.
+- end4Color: "79403C"
+  $name: end4 style - face color (hex RRGGBB)
+- end4Color2: "DBB591"
+  $name: end4 style - accent color (hex RRGGBB)
+- end4Font: "Segoe UI"
+  $name: end4 style - number font
+  $description: A rounded geometric font matches best (Google Sans, Rubik...).
+- end4Speed: 18
+  $name: end4 style - edge rotation (degrees per second)
+  $description: 0 = no animation.
+- pauseWhenCovered: true
+  $name: end4 style - pause animation when the desktop is covered
+  $description: On = the rotation stops while a maximized or fullscreen window hides the desktop (saves CPU). Turn it off if the animation freezes while you record or stream.
 - wallpaperDelayMs: 500
   $name: Wallpaper switch - max wait (ms)
   $description: The clock switches the moment the new wallpaper appears on screen (detected from the screen pixels). This is only the longest it waits if that cannot be detected, for example when a window covers the desktop. 0 = switch as soon as the change is noticed, with no pixel detection.
@@ -130,6 +143,9 @@ Profiles saved by older versions load as the Classic style.
 - editHotkey: "Ctrl+Alt+Shift+C"
   $name: Layout editor shortcut
   $description: Modifiers Ctrl, Alt, Shift, Win plus one key (A-Z, 0-9, F1-F24).
+- panelHotkey: "Ctrl+Alt+Shift+P"
+  $name: Settings panel shortcut
+  $description: Opens the settings panel. Same format as the editor shortcut.
 - defaultHotkey: "Ctrl+Alt+Shift+D"
   $name: Default clock shortcut
   $description: Puts the clock of the current wallpaper back to your default clock (set the default with D in the layout editor). Same format as the editor shortcut.
@@ -155,6 +171,7 @@ Profiles saved by older versions load as the Classic style.
 #include <shobjidl.h>
 #include <tlhelp32.h>
 #include <vector>
+#include <cmath>
 
 #include <algorithm>
 #include <atomic>
@@ -167,6 +184,7 @@ Profiles saved by older versions load as the Classic style.
 static const wchar_t kCtrlClass[]   = L"WhDesktopClock_Ctrl";
 static const wchar_t kClockClass[]  = L"WhDesktopClock_Clock";
 static const wchar_t kEditorClass[] = L"WhDesktopClock_Editor";
+static const wchar_t kPanelClass[]  = L"WhDesktopClock_Panel";
 
 // Dates and times are always formatted in English, whatever the Windows display language is.
 static const wchar_t kLocale[] = L"en-US";
@@ -177,8 +195,10 @@ static const wchar_t kLocale[] = L"en-US";
 #define TIMER_TICK 1
 #define TIMER_WALL 2   // one-shot: switch the clock layout after the wallpaper delay
 #define TIMER_WPOLL 3  // short fast poll right after the shell announces a wallpaper change
+#define TIMER_SPIN 4   // end4 style animation
 #define HOTKEY_ID 1
 #define HOTKEY_DEFAULT_ID 2
+#define HOTKEY_PANEL_ID 3
 #define kRecreateTarget ((HRESULT)0x8899000CL)  // D2DERR_RECREATE_TARGET
 
 static const int kMinW = 120, kMinH = 50, kMaxW = 3000, kMaxH = 1500;
@@ -187,11 +207,11 @@ static const int kMargin = 14, kHintH = 132, kHintMinW = 440;
 
 // Styles. To add a new one: bump kStyleCount, add a name + default size below,
 // write a DrawClockXxx() function and add it to the switch in DrawClockText().
-enum Style { STYLE_CLASSIC = 0, STYLE_BOLD = 1, STYLE_POSTER = 2, STYLE_TECH = 3, STYLE_CUSTOM = 4, STYLE_STACK = 5, STYLE_SCRIPT = 6 };
-static const int kStyleCount = 7;
-static const wchar_t* const kStyleNames[kStyleCount] = {L"Classic", L"Bold", L"Poster", L"Tech", L"Custom", L"Stack", L"Script"};
-static const int kStyleDefW[kStyleCount] = {360, 320, 480, 300, 420, 320, 520};
-static const int kStyleDefH[kStyleCount] = {150, 150, 360, 475, 200, 330, 280};
+enum Style { STYLE_CLASSIC = 0, STYLE_BOLD = 1, STYLE_POSTER = 2, STYLE_TECH = 3, STYLE_CUSTOM = 4, STYLE_STACK = 5, STYLE_SCRIPT = 6, STYLE_END4 = 7 };
+static const int kStyleCount = 8;
+static const wchar_t* const kStyleNames[kStyleCount] = {L"Classic", L"Bold", L"Poster", L"Tech", L"Custom", L"Stack", L"Script", L"end4"};
+static const int kStyleDefW[kStyleCount] = {360, 320, 480, 300, 420, 320, 520, 300};
+static const int kStyleDefH[kStyleCount] = {150, 150, 360, 475, 200, 330, 280, 300};
 
 // Colors of each style (1 or 2 slots). Name = label in the editor hint, Setting = the settings key that
 // holds the DEFAULT color of that slot, Fallback = used if that setting is empty.
@@ -202,16 +222,17 @@ static const int kStyleDefH[kStyleCount] = {150, 150, 360, 475, 200, 330, 280};
 //  3. Write DrawClockXxx(); use StyleBrush(slot, alpha) / StyleRgb(slot) for colors.
 //  4. Add a case for it in DrawClockText().
 // Position, size, style and colors are then saved per wallpaper and editable in the editor automatically.
-static const int kStyleColorCount[kStyleCount] = {1, 1, 2, 2, 2, 2, 2};
+static const int kStyleColorCount[kStyleCount] = {1, 1, 2, 2, 2, 2, 2, 2};
 static const wchar_t* const kStyleColorNames[kStyleCount][2] = {
     {L"Text", L""}, {L"Text", L""}, {L"Number", L"Text"}, {L"Big day", L"Text"}, {L"Main", L"Small"},
-    {L"Color 1", L"Color 2"}, {L"Day", L"Text"}};
+    {L"Color 1", L"Color 2"}, {L"Day", L"Text"}, {L"Face", L"Accent"}};
 static const wchar_t* const kStyleColorSetting[kStyleCount][2] = {
     {L"textColor", nullptr}, {L"boldTextColor", nullptr}, {L"posterNumberColor", L"posterTextColor"},
-    {L"techBigColor", L"techTextColor"}, {L"customColor", L"customColor2"}, {L"stackColor1", L"stackColor2"}, {L"scriptDayColor", L"scriptTextColor"}};
+    {L"techBigColor", L"techTextColor"}, {L"customColor", L"customColor2"}, {L"stackColor1", L"stackColor2"}, {L"scriptDayColor", L"scriptTextColor"},
+    {L"end4Color", L"end4Color2"}};
 static const unsigned kStyleColorFallback[kStyleCount][2] = {
     {0xFFFFFFu, 0u}, {0xFFFFFFu, 0u}, {0x2F6DB5u, 0xFF9A3Cu}, {0xFFFFFFu, 0xFFFFFFu}, {0xFFFFFFu, 0xFFFFFFu},
-    {0xC8C2C2u, 0xFFB9AAu}, {0xFFFFFFu, 0xFFFFFFu}};
+    {0xC8C2C2u, 0xFFB9AAu}, {0xFFFFFFu, 0xFFFFFFu}, {0x79403Cu, 0xDBB591u}};
 static const unsigned kColorSet = 0x01000000u;  // flag bit: "a per-wallpaper color is set" (0 = use default)
 
 // ---- Custom style: layouts are just data. Add your own by copying a preset below. ----
@@ -316,6 +337,9 @@ struct Settings {
     int scriptOpacity = 45;                         // Script style: time / date opacity (%)
     int wallDelay = 500;                   // ms to wait before switching the layout after a wallpaper change
     std::wstring techBigFont = L"Electroharmonix";
+    std::wstring end4Font = L"Segoe UI";
+    int end4Speed = 18;
+    bool pauseWhenCovered = true;
     float nr = 0.18f, ng = 0.43f, nb = 0.71f;  // poster: number color (blue)
     float ar = 1.0f, ag = 0.60f, ab = 0.24f;   // poster: text color (orange)
     std::wstring fontName = L"Segoe UI";
@@ -324,6 +348,7 @@ struct Settings {
     float r = 1.0f, g = 1.0f, b = 1.0f;     // Classic style color
     float br = 1.0f, bg = 1.0f, bb = 1.0f;  // Bold style color
     std::wstring defHotkey = L"Ctrl+Alt+Shift+D";
+    std::wstring panelHotkey = L"Ctrl+Alt+Shift+P";
     bool sameForAll = false;
 };
 
@@ -370,6 +395,9 @@ static int g_rfUsed = 0, g_rfNext = 0;
 static bool g_attachedOnce = false;
 static bool g_dpiSet = false;
 static bool g_editing = false;
+static HWND g_panel = nullptr;      // settings panel window
+static bool g_panelOpen = false;
+static int g_accentIdx = 0;         // panel accent color (0-4)
 static bool g_clockNeedsShow = true;  // true when the mod itself must show the clock (first start, after the editor)
 static bool g_liveHidden = false;     // true while a live wallpaper (Wallpaper Engine) is on screen: clock stays hidden
 static ULONGLONG g_liveForceUntil = 0;  // the clock counts as "live" until this time even if no live window is seen yet
@@ -430,8 +458,24 @@ static void LoadSettings() {
     g_settings.scriptDateFont = GetStr(L"scriptDateFont", L"Bahnschrift");
     g_settings.scriptOpacity = Clampi(Wh_GetIntSetting(L"scriptOpacity"), 0, 100);
     g_settings.wallDelay = Clampi(Wh_GetIntSetting(L"wallpaperDelayMs"), 0, 5000);
+    g_settings.end4Font = GetStr(L"end4Font", L"Segoe UI");
+    g_settings.end4Speed = Clampi(Wh_GetIntSetting(L"end4Speed"), 0, 180);
+    g_settings.pauseWhenCovered = Wh_GetIntSetting(L"pauseWhenCovered") != 0;
     g_settings.defHotkey = GetStr(L"defaultHotkey", L"Ctrl+Alt+Shift+D");
+    g_settings.panelHotkey = GetStr(L"panelHotkey", L"Ctrl+Alt+Shift+P");
     g_settings.sameForAll = Wh_GetIntSetting(L"sameForAll") != 0;
+    {   // values changed from the panel's Extras tab win over the Windhawk settings
+        auto ov = [](PCWSTR k, bool& v) {
+            int o = Wh_GetIntValue(k, -1);
+            if (o >= 0) v = (o != 0);
+        };
+        ov(L"ov_use24h", g_settings.use24h);
+        ov(L"ov_seconds", g_settings.showSeconds);
+        ov(L"ov_date", g_settings.showDate);
+        ov(L"ov_shadow", g_settings.shadow);
+        ov(L"ov_same", g_settings.sameForAll);
+        g_accentIdx = Clampi(Wh_GetIntValue(L"ov_accent", 0), 0, 4);
+    }
     auto hex = [](const std::wstring& s, float& r, float& g, float& b) {
         const wchar_t* p = s.c_str();
         if (*p == L'#') p++;
@@ -500,6 +544,7 @@ static void RegisterEditHotkey() {
     if (!g_ctrl) return;
     UnregisterHotKey(g_ctrl, HOTKEY_ID);
     UnregisterHotKey(g_ctrl, HOTKEY_DEFAULT_ID);
+    UnregisterHotKey(g_ctrl, HOTKEY_PANEL_ID);
     UINT mods, vk;
     if (ParseHotkey(g_settings.hotkey, &mods, &vk)) {
         if (!RegisterHotKey(g_ctrl, HOTKEY_ID, mods, vk))
@@ -512,6 +557,12 @@ static void RegisterEditHotkey() {
             Wh_Log(L"RegisterHotKey (default) failed (%lu) - shortcut probably in use", GetLastError());
     } else {
         Wh_Log(L"Invalid default-clock hotkey: %s", g_settings.defHotkey.c_str());
+    }
+    if (ParseHotkey(g_settings.panelHotkey, &mods, &vk)) {
+        if (!RegisterHotKey(g_ctrl, HOTKEY_PANEL_ID, mods, vk))
+            Wh_Log(L"RegisterHotKey (panel) failed (%lu) - shortcut probably in use", GetLastError());
+    } else {
+        Wh_Log(L"Invalid panel hotkey: %s", g_settings.panelHotkey.c_str());
     }
 }
 
@@ -2146,6 +2197,226 @@ static void DrawClockScript(float ox, float oy, float w, float h) {
     }
 }
 
+// ---- Style 8: end4 - Material "cookie" analog clock. Only the scalloped background rotates. ----
+static const float kEnd4Pi = 3.14159265f;
+static const int kEnd4Lobes = 14;
+static const float kEnd4Depth = 0.079f;  // valley radius = 1 - depth (measured from the reference)
+static const float kEnd4Digit = 0.47f;   // height of 12 / 3 / 6 / 9, as a fraction of the radius
+
+// Current rotation of the background in degrees (clockwise). Time based, so the speed never drifts.
+static float End4Angle() {
+    LARGE_INTEGER f, t;
+    QueryPerformanceFrequency(&f);
+    QueryPerformanceCounter(&t);
+    const double sec = (double)t.QuadPart / (double)f.QuadPart;
+    return (float)fmod(sec * g_settings.end4Speed, 360.0);
+}
+
+// Scalloped circle: broad round lobes, tight valleys.
+static ID2D1PathGeometry* End4Cookie(float cx, float cy, float rad, int lobes, float depth, float deg) {
+    ID2D1PathGeometry* geo = nullptr;
+    ID2D1GeometrySink* sink = nullptr;
+    if (FAILED(g_d2d->CreatePathGeometry(&geo)) || !geo) return nullptr;
+    if (FAILED(geo->Open(&sink)) || !sink) {
+        geo->Release();
+        return nullptr;
+    }
+    const int steps = 720;
+    const float phase = deg * kEnd4Pi / 180.0f;
+    for (int i = 0; i < steps; i++) {
+        const float a = i * 2.0f * kEnd4Pi / steps;
+        // plain smooth wave: peaks and valleys are equally round
+        const float r = rad * (1.0f - depth * 0.5f * (1.0f - cosf(lobes * (a - phase))));
+        const D2D1_POINT_2F p = D2D1::Point2F(cx + r * cosf(a), cy + r * sinf(a));
+        if (i == 0) sink->BeginFigure(p, D2D1_FIGURE_BEGIN_FILLED);
+        else sink->AddLine(p);
+    }
+    sink->EndFigure(D2D1_FIGURE_END_CLOSED);
+    sink->Close();
+    sink->Release();
+    return geo;
+}
+
+// Soft pentagon (point up) for the day badge.
+static ID2D1PathGeometry* End4Pentagon(float cx, float cy, float rad) {
+    ID2D1PathGeometry* geo = nullptr;
+    ID2D1GeometrySink* sink = nullptr;
+    if (FAILED(g_d2d->CreatePathGeometry(&geo)) || !geo) return nullptr;
+    if (FAILED(geo->Open(&sink)) || !sink) {
+        geo->Release();
+        return nullptr;
+    }
+    D2D1_POINT_2F v[5];
+    for (int i = 0; i < 5; i++) {
+        const float a = (-90.0f + i * 72.0f) * kEnd4Pi / 180.0f;
+        v[i] = D2D1::Point2F(cx + rad * cosf(a), cy + rad * sinf(a));
+    }
+    auto mix = [](D2D1_POINT_2F a, D2D1_POINT_2F b, float t) {
+        return D2D1::Point2F(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t);
+    };
+    const float round = 0.34f;
+    sink->BeginFigure(mix(v[0], v[4], round), D2D1_FIGURE_BEGIN_FILLED);
+    for (int i = 0; i < 5; i++) {
+        if (i > 0) sink->AddLine(mix(v[i], v[i - 1], round));
+        sink->AddQuadraticBezier(D2D1::QuadraticBezierSegment(v[i], mix(v[i], v[(i + 1) % 5], round)));
+    }
+    sink->EndFigure(D2D1_FIGURE_END_CLOSED);
+    sink->Close();
+    sink->Release();
+    return geo;
+}
+
+// Built-in heavy rounded digits (no font needed). Points are 0..1 inside the digit box.
+// M = move, L = line, C = cubic curve, Z = close.
+static const wchar_t* const kEnd4Glyph[10] = {
+    L"M.5 0C.85 0 1 .16 1 .36L1 .64C1 .84 .85 1 .5 1C.15 1 0 .84 0 .64L0 .36C0 .16 .15 0 .5 0Z",
+    L"M0 .2L1 0L1 1",
+    L"M.03 .22C.1 .07 .28 0 .52 0C.82 0 1 .11 1 .28C1 .42 .9 .52 .74 .65L0 1L1 1",
+    L"M.06 .08C.2 .02 .34 0 .5 0C.8 0 .96 .1 .96 .25C.96 .39 .77 .48 .42 .48C.8 .48 1 .59 1 .74C1 .9 .8 1 .5 1C.3 1 .13 .97 0 .9",
+    L"M.74 1L.74 0L0 .7L1 .7",
+    L"M.92 0L.12 0L.06 .47C.2 .4 .35 .37 .52 .37C.82 .37 1 .5 1 .68C1 .87 .8 1 .5 1C.3 1 .14 .96 .02 .88",
+    L"M.88 .04C.78 .01 .68 0 .58 0C.2 0 0 .28 0 .66C0 .87 .2 1 .5 1C.8 1 1 .87 1 .68C1 .5 .8 .38 .53 .38C.27 .38 .06 .49 0 .66",
+    L"M0 0L1 0L.32 1",
+    L"M.5 0C.8 0 .93 .1 .93 .24C.93 .38 .76 .47 .5 .47C.8 .47 1 .58 1 .73C1 .89 .8 1 .5 1C.2 1 0 .89 0 .73C0 .58 .2 .47 .5 .47C.24 .47 .07 .38 .07 .24C.07 .1 .2 0 .5 0Z",
+    L"M.12 .96C.22 .99 .32 1 .42 1C.8 1 1 .72 1 .34C1 .13 .8 0 .5 0C.2 0 0 .13 0 .32C0 .5 .2 .62 .47 .62C.73 .62 .94 .51 1 .34"};
+
+// Draws a number centered on (cx, cy). h = digit height in px.
+static void End4Number(const wchar_t* text, float cx, float cy, float h, ID2D1Brush* br) {
+    const float s = h * 0.21f;   // stroke thickness
+    const float gap = h * 0.08f; // space between digits (tight)
+    auto boxW = [&](wchar_t c) { return h * (c == L'1' ? 0.20f : 0.42f); };
+
+    float total = 0.0f;
+    for (const wchar_t* p = text; *p; p++) total += boxW(*p) + s + (p[1] ? gap : 0.0f);
+
+    ID2D1StrokeStyle* round = nullptr;
+    g_d2d->CreateStrokeStyle(D2D1::StrokeStyleProperties(D2D1_CAP_STYLE_ROUND, D2D1_CAP_STYLE_ROUND,
+                                                         D2D1_CAP_STYLE_ROUND, D2D1_LINE_JOIN_ROUND),
+                             nullptr, 0, &round);
+    float x = cx - total / 2.0f;
+    for (const wchar_t* p = text; *p; p++) {
+        if (*p < L'0' || *p > L'9') continue;
+        const float w = boxW(*p);
+        const float x0 = x + s / 2.0f, y0 = cy - h / 2.0f + s / 2.0f;
+        ID2D1PathGeometry* geo = nullptr;
+        ID2D1GeometrySink* sink = nullptr;
+        if (SUCCEEDED(g_d2d->CreatePathGeometry(&geo)) && geo && SUCCEEDED(geo->Open(&sink)) && sink) {
+            const wchar_t* q = kEnd4Glyph[*p - L'0'];
+            bool open = false, closed = false;
+            auto pt = [&]() {
+                wchar_t* end = nullptr;
+                const float u = (float)wcstod(q, &end);
+                q = end;
+                const float v = (float)wcstod(q, &end);
+                q = end;
+                return D2D1::Point2F(x0 + u * w, y0 + v * (h - s));
+            };
+            while (*q) {
+                const wchar_t cmd = *q++;
+                if (cmd == L'M') {
+                    sink->BeginFigure(pt(), D2D1_FIGURE_BEGIN_HOLLOW);
+                    open = true;
+                } else if (cmd == L'L') {
+                    sink->AddLine(pt());
+                } else if (cmd == L'C') {
+                    const D2D1_POINT_2F a = pt(), b = pt(), c = pt();
+                    sink->AddBezier(D2D1::BezierSegment(a, b, c));
+                } else if (cmd == L'Z') {
+                    closed = true;
+                }
+            }
+            if (open) sink->EndFigure(closed ? D2D1_FIGURE_END_CLOSED : D2D1_FIGURE_END_OPEN);
+            sink->Close();
+            g_rt->DrawGeometry(geo, br, s, round);
+        }
+        SafeRelease(sink);
+        SafeRelease(geo);
+        x += w + s + gap;
+    }
+    SafeRelease(round);
+}
+
+static void DrawEnd4Body(float cx, float cy, float R, float deg, ID2D1Brush* br) {
+    ID2D1PathGeometry* body = End4Cookie(cx, cy, R, kEnd4Lobes, kEnd4Depth, deg);
+    if (body) g_rt->FillGeometry(body, br);
+    SafeRelease(body);
+}
+
+// Everything that does not move: numbers, hands, badges.
+static void DrawEnd4Top(float cx, float cy, float R) {
+    SYSTEMTIME st;
+    GetLocalTime(&st);
+    auto mix = [](Rgb a, Rgb b, float t) {
+        Rgb o = {a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t};
+        return o;
+    };
+    const Rgb face = StyleRgb(0), accent = StyleRgb(1);
+    const Rgb hourC = mix(face, Rgb{1.0f, 0.84f, 0.82f}, 0.85f);
+    const Rgb numC = mix(face, hourC, 0.17f);
+    const Rgb monthBg = mix(face, Rgb{0.34f, 0.22f, 0.29f}, 0.65f);
+    const Rgb monthFg = mix(face, Rgb{1.0f, 0.90f, 0.90f}, 0.88f);
+    const Rgb dayBg = {accent.r * 0.44f, accent.g * 0.43f, accent.b * 0.27f};
+    const Rgb dayFg = mix(accent, Rgb{1.0f, 0.94f, 0.79f}, 0.55f);
+
+    ID2D1SolidColorBrush* br = MakeBrush(face.r, face.g, face.b, 1.0f);
+    if (!br) return;
+    auto color = [&](Rgb c) {
+        br->SetColor(D2D1::ColorF(c.r, c.g, c.b, 1.0f));
+        return br;
+    };
+
+    const float nd = 0.57f * R, nh = kEnd4Digit * R;
+    End4Number(L"12", cx, cy - nd, nh, color(numC));
+    End4Number(L"3", cx + nd, cy, nh, br);
+    End4Number(L"6", cx, cy + nd, nh, br);
+    End4Number(L"9", cx - nd, cy, nh, br);
+
+    D2D1_MATRIX_3X2_F base;
+    g_rt->GetTransform(&base);
+    const D2D1_POINT_2F mid = D2D1::Point2F(cx, cy);
+
+    // hour: hollow, tip at 0.48 R, width 0.16 R, stroke 0.032 R (drawn first = behind)
+    g_rt->SetTransform(D2D1::Matrix3x2F::Rotation((st.wHour % 12) * 30.0f + st.wMinute * 0.5f, mid) * base);
+    const float hs = 0.032f * R, hw = 0.08f * R - hs / 2.0f;
+    D2D1_ROUNDED_RECT hr = {D2D1::RectF(cx - hw, cy - 0.48f * R + hs / 2.0f, cx + hw, cy + hw), hw, hw};
+    g_rt->DrawRoundedRectangle(&hr, color(hourC), hs);
+
+    // minute: solid, tip at 0.60 R, width 0.22 R
+    g_rt->SetTransform(D2D1::Matrix3x2F::Rotation(st.wMinute * 6.0f, mid) * base);
+    const float mw = 0.095f * R;
+    D2D1_ROUNDED_RECT mr = {D2D1::RectF(cx - mw, cy - 0.60f * R, cx + mw, cy + mw), mw, mw};
+    g_rt->FillRoundedRectangle(&mr, color(accent));
+    g_rt->SetTransform(base);
+
+    if (g_settings.showDate) {
+        const float dd = 0.88f * R * 0.7071f, md = 0.86f * R * 0.7071f;
+        wchar_t day[8], month[8];
+        wsprintfW(day, L"%02d", st.wDay);
+        wsprintfW(month, L"%02d", st.wMonth);
+
+        ID2D1PathGeometry* pent = End4Pentagon(cx - dd, cy - dd, 0.275f * R);
+        if (pent) g_rt->FillGeometry(pent, color(dayBg));
+        SafeRelease(pent);
+        D2D1_ELLIPSE el = {D2D1::Point2F(cx + md, cy + md), 0.25f * R, 0.25f * R};
+        g_rt->FillEllipse(&el, color(monthBg));
+
+        End4Number(day, cx - dd, cy - dd, 0.22f * R, color(dayFg));
+        End4Number(month, cx + md, cy + md, 0.22f * R, color(monthFg));
+    }
+    br->Release();
+}
+
+// Full one-pass drawing, used by the layout editor.
+static void DrawClockEnd4(float ox, float oy, float w, float h) {
+    const float R = std::min(w, h) / 2.0f - 2.0f;
+    const float cx = ox + w / 2.0f, cy = oy + h / 2.0f;
+    const Rgb c = StyleRgb(0);
+    ID2D1SolidColorBrush* br = MakeBrush(c.r, c.g, c.b, 1.0f);
+    if (br) DrawEnd4Body(cx, cy, R, End4Angle(), br);
+    SafeRelease(br);
+    DrawEnd4Top(cx, cy, R);
+}
+
 // Picks the drawing function for the current style.
 // Add new styles here (and bump kStyleCount / kStyleNames / kStyleDef* at the top).
 static void DrawClockText(float ox, float oy, float w, float h) {
@@ -2167,6 +2438,9 @@ static void DrawClockText(float ox, float oy, float w, float h) {
             break;
         case STYLE_SCRIPT:
             DrawClockScript(ox, oy, w, h);
+            break;
+        case STYLE_END4:
+            DrawClockEnd4(ox, oy, w, h);
             break;
         case STYLE_CLASSIC:
         default:
@@ -2369,8 +2643,125 @@ static void BuildStrings(std::wstring& t, std::wstring& d) {
     }
 }
 
+// ---- end4 frame cache -------------------------------------------------------
+// The cookie repeats every 45 degrees, so 60 small alpha masks cover the whole animation. The numbers,
+// hands and badges are drawn once per change. A frame is then only a pixel blend, with no Direct2D work.
+static const int kEnd4Frames = 36;
+static Frame g_e4Out, g_e4Top, g_e4Scratch;
+static std::vector<BYTE> g_e4Mask[kEnd4Frames];
+static int g_e4W = 0, g_e4H = 0, g_e4Shown = -1;
+
+static void End4Free() {
+    if (!g_e4W) return;
+    DestroyFrame(g_e4Out);
+    DestroyFrame(g_e4Top);
+    DestroyFrame(g_e4Scratch);
+    for (auto& m : g_e4Mask) std::vector<BYTE>().swap(m);
+    g_e4W = g_e4H = 0;
+    g_e4Shown = -1;
+}
+
+// Draws into one of the cached bitmaps.
+template <class F>
+static bool End4Into(Frame& f, F draw) {
+    if (!EnsureGraphics()) return false;
+    RECT rc = {0, 0, g_e4W, g_e4H};
+    if (FAILED(g_rt->BindDC(f.dc, &rc))) return false;
+    g_rt->BeginDraw();
+    D2D1_COLOR_F clear = {0, 0, 0, 0};
+    g_rt->Clear(&clear);
+    draw(g_e4W / 2.0f, g_e4H / 2.0f, std::min(g_e4W, g_e4H) / 2.0f - 2.0f);
+    const HRESULT hr = g_rt->EndDraw();
+    if (hr == kRecreateTarget) SafeRelease(g_rt);
+    GdiFlush();
+    return SUCCEEDED(hr);
+}
+
+static int End4FrameNow() {
+    const float period = 360.0f / kEnd4Lobes;  // the shape repeats every lobe
+    return (int)(fmodf(End4Angle(), period) * kEnd4Frames / period) % kEnd4Frames;
+}
+
+static void End4Present(int frame) {
+    std::vector<BYTE>& mask = g_e4Mask[frame];
+    const size_t n = (size_t)g_e4W * g_e4H;
+    if (mask.empty()) {  // first time this angle is needed
+        const bool ok = End4Into(g_e4Scratch, [&](float cx, float cy, float R) {
+            ID2D1SolidColorBrush* br = MakeBrush(1, 1, 1, 1);
+            if (br) DrawEnd4Body(cx, cy, R, frame * (360.0f / kEnd4Lobes) / kEnd4Frames, br);    const float mw = 0.11f * R;
+            SafeRelease(br);
+        });
+        if (!ok) return;
+        const DWORD* src = (const DWORD*)g_e4Scratch.bits;
+        mask.resize(n);
+        for (size_t i = 0; i < n; i++) mask[i] = (BYTE)(src[i] >> 24);
+    }
+
+    DWORD face[256];  // face color, premultiplied, for every coverage value
+    const unsigned c = EffectiveColor(0);
+    for (unsigned a = 0; a < 256; a++) {
+        face[a] = (a << 24) | ((((c >> 16) & 255) * a / 255) << 16) | ((((c >> 8) & 255) * a / 255) << 8) |
+                  ((c & 255) * a / 255);
+    }
+
+    const DWORD* top = (const DWORD*)g_e4Top.bits;
+    DWORD* out = (DWORD*)g_e4Out.bits;
+    for (size_t i = 0; i < n; i++) {
+        const DWORD t = top[i];
+        const DWORD ta = t >> 24;
+        const BYTE m = mask[i];
+        if (ta == 255 || !m) {
+            out[i] = t;
+        } else if (!ta) {
+            out[i] = face[m];
+        } else {
+            const DWORD b = face[m], inv = 256 - ta;
+            const DWORD rb = (((b & 0x00FF00FF) * inv) >> 8) & 0x00FF00FF;
+            const DWORD ag = (((b >> 8) & 0x00FF00FF) * inv) & 0xFF00FF00;
+            out[i] = t + (rb | ag);
+        }
+    }
+
+    BLENDFUNCTION bf = {AC_SRC_OVER, 0, 255, AC_SRC_ALPHA};
+    POINT src = {0, 0};
+    SIZE sz = {g_e4W, g_e4H};
+    UpdateLayeredWindow(g_clock, nullptr, nullptr, &sz, g_e4Out.dc, &src, 0, &bf, ULW_ALPHA);
+    g_e4Shown = frame;
+}
+
+// Something visible changed (time, size, color, date): redraw the still layer and show it.
+static void End4Rebuild() {
+    if (g_e4W != g_layout.w || g_e4H != g_layout.h) {
+        End4Free();
+        g_e4W = g_layout.w;
+        g_e4H = g_layout.h;
+        if (!CreateFrame(g_e4Out, g_e4W, g_e4H) || !CreateFrame(g_e4Top, g_e4W, g_e4H) ||
+            !CreateFrame(g_e4Scratch, g_e4W, g_e4H)) {
+            End4Free();
+            return;
+        }
+    }
+    if (End4Into(g_e4Top, [](float cx, float cy, float R) { DrawEnd4Top(cx, cy, R); })) End4Present(End4FrameNow());
+}
+
+// Animation step: does nothing until the next cached angle is due.
+static void End4Spin() {
+    if (!g_clock || !IsWindow(g_clock)) return;
+    if (g_e4W != g_layout.w || g_e4H != g_layout.h) {
+        End4Rebuild();
+        return;
+    }
+    const int frame = End4FrameNow();
+    if (frame != g_e4Shown) End4Present(frame);
+}
+
 static void RenderClock() {
     if (!g_clock || !IsWindow(g_clock)) return;
+    if (g_layout.style == STYLE_END4) {
+        End4Rebuild();
+        return;
+    }
+    End4Free();
     Paint(g_clock, g_layout.w, g_layout.h, 0, 0, g_layout.w, g_layout.h, nullptr);
 }
 
@@ -2478,6 +2869,36 @@ static bool LiveWallpaperActive() {
     return found;
 }
 
+// ---- end4 style: fast repaint timer, running only while the style is in use ----
+static bool g_spinOn = false;
+
+// True when a maximized or fullscreen window hides the desktop on the clock's monitor.
+static bool DesktopCovered() {
+    HWND fg = GetForegroundWindow();
+    if (!fg || fg == g_editor || fg == g_panel || !IsWindowVisible(fg) || IsIconic(fg)) return false;
+    wchar_t cls[32] = {};
+    GetClassNameW(fg, cls, 32);
+    if (!lstrcmpW(cls, L"Progman") || !lstrcmpW(cls, L"WorkerW")) return false;
+    RECT cr = {g_layout.x, g_layout.y, g_layout.x + g_layout.w, g_layout.y + g_layout.h};
+    HMONITOR mon = MonitorFromRect(&cr, MONITOR_DEFAULTTONEAREST);
+    if (MonitorFromWindow(fg, MONITOR_DEFAULTTONEAREST) != mon) return false;
+    if (IsZoomed(fg)) return true;
+    MONITORINFO mi = {sizeof(mi)};
+    RECT r;
+    if (!GetMonitorInfoW(mon, &mi) || !GetWindowRect(fg, &r)) return false;
+    return r.left <= mi.rcMonitor.left && r.top <= mi.rcMonitor.top && r.right >= mi.rcMonitor.right &&
+           r.bottom >= mi.rcMonitor.bottom;
+}
+
+static void UpdateSpinTimer() {
+    if (!g_ctrl) return;
+    const bool want = g_layout.style == STYLE_END4 && g_settings.end4Speed > 0 && !g_editing && !g_liveHidden;
+    if (want == g_spinOn) return;
+    g_spinOn = want;
+    if (want) SetTimer(g_ctrl, TIMER_SPIN, 30, nullptr);  // about 32 frames per second
+    else KillTimer(g_ctrl, TIMER_SPIN);
+}
+
 static void ApplyClockLayout() {
     if (!g_clock || !IsWindow(g_clock)) return;
     UINT flags = SWP_NOACTIVATE | SWP_NOZORDER;
@@ -2488,6 +2909,7 @@ static void ApplyClockLayout() {
     SetWindowPos(g_clock, nullptr, g_layout.x, g_layout.y, g_layout.w, g_layout.h, flags);
     PlaceClockZ();
     RefreshVisual(true);
+    UpdateSpinTimer();
 }
 
 static LRESULT CALLBACK ClockProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
@@ -2599,6 +3021,7 @@ static bool SnapDiffers(const unsigned* a, const unsigned* b) {
 
 // Switches the clock to the layout saved for the current wallpaper (the actual work).
 static void ApplyWallpaper(bool force) {
+    if (g_panelOpen) return;  // the panel is editing the current layout; the switch happens after it closes
     std::wstring dbg;
     std::vector<std::wstring> legacy;
     std::wstring id = GetWallpaperId(&dbg, &legacy);
@@ -3147,7 +3570,1552 @@ static void EnterEditor() {
 // Controller window + worker thread
 // ---------------------------------------------------------------------------
 
+// ---------------------------------------------------------------------------
+// Settings panel: Style / Colors / Fonts / Layout / Extras. Drawn with Direct2D, logical pixels scaled by DPI.
+// ---------------------------------------------------------------------------
+
+#include <cmath>
+
 static UINT TickMs() { return g_settings.showSeconds ? 250 : 500; }
+
+static const int kPW = 560, kPH = 520, kPS = 22;  // card size + shadow margin (logical px)
+static const int kPTitleH = 52, kPFootH = 60, kPSideW = 140;
+static const int kPanelTabs = 5;
+static const int kFRows = 10;  // visible rows in the font list
+static const wchar_t* const kPanelTabNames[kPanelTabs] = {L"Style", L"Colors", L"Fonts", L"Layout", L"Extras"};
+static const wchar_t* const kWeightNames[4] = {L"Auto", L"Regular", L"Bold", L"Black"};
+static const wchar_t* const kTogNames[5] = {L"24-hour time", L"Show seconds", L"Show date", L"Soft text shadow",
+                                            L"Same clock on every wallpaper"};
+static const wchar_t* const kTogKeys[5] = {L"ov_use24h", L"ov_seconds", L"ov_date", L"ov_shadow", L"ov_same"};
+static const float kAccents[5][3] = {{0.30f, 0.76f, 1.00f}, {0.72f, 0.60f, 1.00f}, {0.45f, 0.88f, 0.62f},
+                                     {1.00f, 0.55f, 0.74f}, {1.00f, 0.70f, 0.36f}};
+static const unsigned kPalette[36] = {
+    // neutrals
+    0xFFFFFF, 0xF2F2F2, 0xD9D9D9, 0xBFBFBF, 0x999999, 0x737373, 0x4D4D4D, 0x262626, 0x000000, 0xFFF4E0, 0xE8DCC8, 0xC8C2C2,
+    // vivid
+    0xFF4D4D, 0xFF8A3D, 0xFFC53D, 0xF5E663, 0xA8E05F, 0x4CD97B, 0x2DD4BF, 0x4CC3FF, 0x3D7BFF, 0x8B6BFF, 0xD26BFF, 0xFF5DAE,
+    // pastel
+    0xFFB3B3, 0xFFCBA4, 0xFFE29A, 0xF3F0A0, 0xCDEFA0, 0xA5EBBE, 0xA0EBE0, 0xA8DCFF, 0xA9C2FF, 0xC9B8FF, 0xE8B8FF, 0xFFB8DC};
+
+enum PanelId {
+    PI_NONE = 0, PI_TITLE = 1, PI_CLOSE = 2, PI_SAVE = 3, PI_CANCEL = 4,
+    PI_TAB0 = 10, PI_STYLE0 = 20, PI_PRESET0 = 40, PI_WEIGHT0 = 60,
+    PI_COLSLOT0 = 70, PI_HEX = 73, PI_PICKER = 74, PI_RESETCOL = 75, PI_SWAPCOL = 76, PI_EYE = 77,
+    PI_PAL0 = 200, PI_THEME0 = 240, PI_RECENT0 = 250, PI_HSV0 = 260,
+    PI_FSLOT0 = 100, PI_FROW0 = 110, PI_FRESET = 120, PI_GOCUSTOM = 121,
+    PI_SLIDER0 = 130, PI_DRAG = 140, PI_CENTER = 141, PI_RESETSIZE = 142, PI_COPY = 143, PI_PASTE = 144,
+    PI_SETDEF = 145, PI_LOADDEF = 146,
+    PI_TOG0 = 150, PI_ACC0 = 160, PI_RESTORE = 170
+};
+
+struct PItem {
+    D2D1_RECT_F r;
+    int id;
+};
+
+static std::vector<PItem> g_pItems;  // clickable things from the last paint (card-local logical coords)
+static int g_pHover = 0, g_pPress = 0, g_pTab = 0;
+static float g_pk = 1.0f;            // DPI scale
+static Layout g_pBackup = {};        // layout when the panel opened (restored on cancel)
+static std::wstring g_pKey;          // wallpaper key the panel saves into
+static bool g_pTracking = false, g_pDragging = false;
+static POINT g_pDragCur = {0, 0}, g_pDragWin = {0, 0};
+static int g_pSlot = 0;                  // Colors tab: selected color slot
+static bool g_pHexFocus = false;         // Colors tab: typing a hex value
+static std::wstring g_pHexBuf;
+static unsigned g_pHexOld = 0;
+static int g_pFSlot = 0, g_pFScroll = 0; // Fonts tab: selected font slot, first visible row
+static std::vector<std::wstring> g_pFonts;
+static int g_pSlider = -1;               // Layout tab: slider being dragged
+static float g_pAnim = 1.0f;             // open animation 0..1
+static ULONGLONG g_pAnimT0 = 0;
+static std::wstring g_pToast;
+
+// ---- drawing helpers ----
+
+static D2D1_RECT_F RF(float l, float t, float r, float b) {
+    D2D1_RECT_F x = {l, t, r, b};
+    return x;
+}
+
+static ID2D1SolidColorBrush* PBrush(ID2D1SolidColorBrush* br, float r, float g, float b, float a) {
+    D2D1_COLOR_F c = {r, g, b, a};
+    br->SetColor(&c);
+    return br;
+}
+
+static ID2D1SolidColorBrush* ABr(ID2D1SolidColorBrush* br, float a) {
+    const float* c = kAccents[Clampi(g_accentIdx, 0, 4)];
+    return PBrush(br, c[0], c[1], c[2], a);
+}
+
+static void FillRR(const D2D1_RECT_F& r, float rad, ID2D1Brush* b) {
+    D2D1_ROUNDED_RECT rr = {r, rad, rad};
+    g_rt->FillRoundedRectangle(&rr, b);
+}
+
+static void StrokeRR(const D2D1_RECT_F& r, float rad, ID2D1Brush* b, float w) {
+    D2D1_ROUNDED_RECT rr = {RF(r.left + 0.5f, r.top + 0.5f, r.right - 0.5f, r.bottom - 0.5f), rad, rad};
+    g_rt->DrawRoundedRectangle(&rr, b, w);
+}
+
+static void FillR(const D2D1_RECT_F& r, ID2D1Brush* b) { g_rt->FillRectangle(&r, b); }
+
+static void FillCircle(float cx, float cy, float rad, ID2D1Brush* b) {
+    D2D1_ELLIPSE e = {{cx, cy}, rad, rad};
+    g_rt->FillEllipse(&e, b);
+}
+
+static void StrokeCircle(float cx, float cy, float rad, ID2D1Brush* b, float w) {
+    D2D1_ELLIPSE e = {{cx, cy}, rad, rad};
+    g_rt->DrawEllipse(&e, b, w);
+}
+
+// align: 0 left, 1 center, 2 right. Text is centered vertically inside the rect and clipped to it.
+static void PTextF(const wchar_t* t, const D2D1_RECT_F& r, float size, const std::wstring& font,
+                   DWRITE_FONT_WEIGHT wt, int align, ID2D1Brush* br) {
+    IDWriteTextFormat* fmt = nullptr;
+    if (FAILED(g_dw->CreateTextFormat(font.c_str(), FindCollection(font), wt, DWRITE_FONT_STYLE_NORMAL,
+                                      DWRITE_FONT_STRETCH_NORMAL, size, L"en-us", &fmt)) ||
+        !fmt)
+        return;
+    fmt->SetTextAlignment(align == 0 ? DWRITE_TEXT_ALIGNMENT_LEADING
+                                     : (align == 1 ? DWRITE_TEXT_ALIGNMENT_CENTER : DWRITE_TEXT_ALIGNMENT_TRAILING));
+    fmt->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
+    fmt->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
+    IDWriteTextLayout* lay = nullptr;
+    if (SUCCEEDED(g_dw->CreateTextLayout(t, (UINT32)wcslen(t), fmt, r.right - r.left, r.bottom - r.top, &lay)) &&
+        lay) {
+        g_rt->PushAxisAlignedClip(&r, D2D1_ANTIALIAS_MODE_ALIASED);
+        D2D1_POINT_2F p = {r.left, r.top};
+        g_rt->DrawTextLayout(p, lay, br, D2D1_DRAW_TEXT_OPTIONS_NONE);
+        g_rt->PopAxisAlignedClip();
+        lay->Release();
+    }
+    fmt->Release();
+}
+
+static void PText(const wchar_t* t, const D2D1_RECT_F& r, float size, DWRITE_FONT_WEIGHT wt, int align,
+                  ID2D1Brush* br) {
+    PTextF(t, r, size, std::wstring(L"Segoe UI"), wt, align, br);
+}
+
+static void PAdd(const D2D1_RECT_F& r, int id) {
+    PItem it = {r, id};
+    g_pItems.push_back(it);
+}
+static bool PHover(int id) { return g_pHover == id; }
+static bool PDown(int id) { return g_pPress == id && g_pHover == id; }
+
+static void DrawChip(ID2D1SolidColorBrush* br, const D2D1_RECT_F& r, const wchar_t* label, bool sel, int id) {
+    PAdd(r, id);
+    const bool hov = PHover(id), dn = PDown(id);
+    if (sel) FillRR(r, 8.0f, ABr(br, 0.20f));
+    else FillRR(r, 8.0f, PBrush(br, 1, 1, 1, dn ? 0.12f : (hov ? 0.09f : 0.05f)));
+    if (sel) StrokeRR(r, 8.0f, ABr(br, 0.9f), 1.4f);
+    else StrokeRR(r, 8.0f, PBrush(br, 1, 1, 1, 0.08f), 1.0f);
+    PText(label, r, 11.5f, sel ? DWRITE_FONT_WEIGHT_SEMI_BOLD : DWRITE_FONT_WEIGHT_NORMAL, 1,
+          PBrush(br, 0.95f, 0.97f, 1.0f, sel ? 1.0f : 0.78f));
+}
+
+static void DrawButton(ID2D1SolidColorBrush* br, const D2D1_RECT_F& r, const wchar_t* label, int id,
+                       bool primary = false) {
+    PAdd(r, id);
+    const bool hov = PHover(id), dn = PDown(id);
+    if (primary) {
+        FillRR(r, 10.0f, ABr(br, dn ? 0.75f : (hov ? 1.0f : 0.9f)));
+        PText(label, r, 12.5f, DWRITE_FONT_WEIGHT_SEMI_BOLD, 1, PBrush(br, 0.04f, 0.07f, 0.10f, 1.0f));
+    } else {
+        FillRR(r, 10.0f, PBrush(br, 1, 1, 1, dn ? 0.13f : (hov ? 0.10f : 0.06f)));
+        StrokeRR(r, 10.0f, PBrush(br, 1, 1, 1, 0.12f), 1.0f);
+        PText(label, r, 12.5f, DWRITE_FONT_WEIGHT_NORMAL, 1, PBrush(br, 1, 1, 1, 0.88f));
+    }
+}
+
+static void DrawToggle(ID2D1SolidColorBrush* br, float y, const wchar_t* label, bool on, int id) {
+    const float cx0 = 156.0f, cw = 388.0f;
+    const D2D1_RECT_F row = RF(cx0, y, cx0 + cw, y + 34.0f);
+    PAdd(row, id);
+    if (PHover(id)) FillRR(row, 8.0f, PBrush(br, 1, 1, 1, 0.05f));
+    PText(label, RF(cx0 + 10, y, cx0 + cw - 70, y + 34), 13.0f, DWRITE_FONT_WEIGHT_NORMAL, 0, PBrush(br, 1, 1, 1, 0.88f));
+    const D2D1_RECT_F tr = RF(cx0 + cw - 56, y + 7, cx0 + cw - 10, y + 27);
+    if (on) FillRR(tr, 10.0f, ABr(br, 0.90f));
+    else FillRR(tr, 10.0f, PBrush(br, 1, 1, 1, 0.14f));
+    FillCircle(on ? tr.right - 10.0f : tr.left + 10.0f, y + 17.0f, 7.5f, PBrush(br, 1, 1, 1, on ? 1.0f : 0.8f));
+}
+
+// A small sample of each style, drawn with that style's own font.
+static void DrawPreviewSample(int st, float cx, float cy, float maxW, ID2D1SolidColorBrush* br) {
+    const wchar_t* txt = L"12:30";
+    std::wstring font = g_settings.fontName;
+    DWRITE_FONT_WEIGHT wt = DWRITE_FONT_WEIGHT_NORMAL;
+    float size = 26.0f, track = 0.0f;
+    switch (st) {
+        case STYLE_CLASSIC: font = g_settings.fontName; wt = DWRITE_FONT_WEIGHT_LIGHT; break;
+        case STYLE_BOLD: font = g_settings.boldFont; wt = DWRITE_FONT_WEIGHT_BLACK; track = -0.02f; break;
+        case STYLE_POSTER: txt = L"08"; font = g_settings.posterNumberFont; size = 34.0f; break;
+        case STYLE_TECH: txt = L"SUN"; font = g_settings.techBigFont; size = 24.0f; track = 0.10f; break;
+        case STYLE_CUSTOM:
+            txt = L"Aa";
+            font = kPresets[Clampi(g_layout.preset, 0, kCustomPresetCount - 1)].font[0];
+            wt = DWRITE_FONT_WEIGHT_BOLD;
+            size = 28.0f;
+            break;
+        case STYLE_STACK: txt = L"1230"; font = g_settings.stackFont; break;
+        case STYLE_SCRIPT: txt = L"Sunday"; font = g_settings.scriptDayFont; size = 24.0f; break;
+        case STYLE_END4: {
+            ID2D1PathGeometry* g = End4Cookie(cx, cy, 20.0f, kEnd4Lobes, 0.05f, 0.0f);
+            if (g) g_rt->FillGeometry(g, br);
+            SafeRelease(g);
+            D2D1_COLOR_F white = {1.0f, 0.9f, 0.82f, 1.0f};
+            br->SetColor(&white);
+            g_rt->DrawLine(D2D1::Point2F(cx, cy), D2D1::Point2F(cx + 8.0f, cy - 11.0f), br, 3.5f);
+            g_rt->DrawLine(D2D1::Point2F(cx, cy), D2D1::Point2F(cx, cy - 9.0f), br, 3.5f);
+            return;
+        }
+    }
+    IDWriteTextLayout* l = MakeLayoutEx(txt, font, size, wt, DWRITE_FONT_STRETCH_NORMAL, track, 400.0f, 100.0f, maxW);
+    if (!l) return;
+    DWRITE_TEXT_METRICS tm = {};
+    l->GetMetrics(&tm);
+    D2D1_POINT_2F p = {cx - tm.width / 2.0f, cy - tm.height / 2.0f};
+    g_rt->DrawTextLayout(p, l, br, D2D1_DRAW_TEXT_OPTIONS_NONE);
+    l->Release();
+}
+
+// ---- toast (small message in the footer) ----
+
+static void PToast(const wchar_t* t) {
+    g_pToast = t;
+    if (g_panel) SetTimer(g_panel, 2, 2200, nullptr);
+}
+
+// ---- colors ----
+
+static int PStyle() { return Clampi(g_layout.style, 0, kStyleCount - 1); }
+static int PSlot() { return Clampi(g_pSlot, 0, kStyleColorCount[PStyle()] - 1); }
+
+static unsigned PColorOf(int st, int j) {
+    const unsigned c = g_layout.color[st][j];
+    return (c & kColorSet) ? (c & 0xFFFFFFu) : g_settings.defColor[st][j];
+}
+
+// ---- HSV ----
+static float g_pHue = 0.0f, g_pSat = 1.0f, g_pVal = 1.0f;
+static unsigned g_pHsvRgb = 0xFFFFFFFFu;  // the color the HSV values belong to (resynced when the color changes)
+
+static unsigned HsvToRgb(float h, float s, float v) {
+    h = fmodf(h, 360.0f);
+    if (h < 0.0f) h += 360.0f;
+    s = s < 0.0f ? 0.0f : (s > 1.0f ? 1.0f : s);
+    v = v < 0.0f ? 0.0f : (v > 1.0f ? 1.0f : v);
+    const float c = v * s;
+    const float x = c * (1.0f - fabsf(fmodf(h / 60.0f, 2.0f) - 1.0f));
+    const float m = v - c;
+    float r = 0, g = 0, b = 0;
+    switch ((int)(h / 60.0f) % 6) {
+        case 0: r = c; g = x; break;
+        case 1: r = x; g = c; break;
+        case 2: g = c; b = x; break;
+        case 3: g = x; b = c; break;
+        case 4: r = x; b = c; break;
+        default: r = c; b = x; break;
+    }
+    auto ch = [](float f) { return (unsigned)Clampi((int)(f * 255.0f + 0.5f), 0, 255); };
+    return (ch(r + m) << 16) | (ch(g + m) << 8) | ch(b + m);
+}
+
+static void RgbToHsv(unsigned c, float* h, float* s, float* v) {
+    const float r = ((c >> 16) & 255) / 255.0f, g = ((c >> 8) & 255) / 255.0f, b = (c & 255) / 255.0f;
+    const float mx = std::max(r, std::max(g, b)), mn = std::min(r, std::min(g, b)), d = mx - mn;
+    *v = mx;
+    *s = mx > 0.0f ? d / mx : 0.0f;
+    if (d > 1e-5f) {
+        float hh;
+        if (mx == r) hh = fmodf((g - b) / d, 6.0f);
+        else if (mx == g) hh = (b - r) / d + 2.0f;
+        else hh = (r - g) / d + 4.0f;
+        hh *= 60.0f;
+        if (hh < 0.0f) hh += 360.0f;
+        *h = hh;
+    }  // grey: the hue is kept as it was
+}
+
+// If the color was changed by something other than the sliders (palette, hex, eyedrop...), recompute H/S/V.
+static void PEnsureHsv() {
+    const unsigned c = PColorOf(PStyle(), PSlot());
+    if (c == g_pHsvRgb) return;
+    float h = g_pHue, s = g_pSat, v = g_pVal;
+    RgbToHsv(c, &h, &s, &v);
+    if (v < 0.001f) s = g_pSat;  // black: keep the saturation the slider had
+    g_pHue = h;
+    g_pSat = s;
+    g_pVal = v;
+    g_pHsvRgb = c;
+}
+
+static void PHsvUpdate(int px) {
+    const int k = g_pSlider - 10;
+    if (k < 0 || k > 2) return;
+    for (const PItem& it : g_pItems) {
+        if (it.id != PI_HSV0 + k) continue;
+        const float l = it.r.left + 4.0f, r = it.r.right - 4.0f;
+        float f = (px / g_pk - kPS - l) / (r - l);
+        f = f < 0.0f ? 0.0f : (f > 1.0f ? 1.0f : f);
+        PEnsureHsv();
+        if (k == 0) g_pHue = f * 360.0f;
+        else if (k == 1) g_pSat = f;
+        else g_pVal = f;
+        const unsigned rgb = HsvToRgb(g_pHue, g_pSat, g_pVal);
+        g_layout.color[PStyle()][PSlot()] = kColorSet | rgb;
+        g_pHsvRgb = rgb;
+        RefreshVisual(true);
+        return;
+    }
+}
+
+// ---- recent colors (kept between sessions) ----
+static unsigned g_pRecent[8] = {};
+static int g_pRecentN = 0;
+
+static void PRecentLoad() {
+    g_pRecentN = 0;
+    wchar_t buf[128] = {};
+    if (Wh_GetStringValue(L"recent_colors", buf, 128) == 0) return;
+    const wchar_t* p = buf;
+    while (*p && g_pRecentN < 8) {
+        wchar_t* e = nullptr;
+        const unsigned long v = wcstoul(p, &e, 16);
+        if (e == p) break;
+        g_pRecent[g_pRecentN++] = (unsigned)(v & 0xFFFFFFu);
+        p = e;
+        if (*p == L',') p++;
+    }
+}
+
+static void PRecentAdd(unsigned rgb) {
+    rgb &= 0xFFFFFFu;
+    int pos = g_pRecentN < 8 ? g_pRecentN : 7;  // where the list is cut to make room
+    for (int i = 0; i < g_pRecentN; i++) {
+        if (g_pRecent[i] == rgb) {
+            pos = i;  // already there: just move it to the front
+            break;
+        }
+    }
+    for (int i = pos; i > 0; i--) g_pRecent[i] = g_pRecent[i - 1];
+    g_pRecent[0] = rgb;
+    if (pos == g_pRecentN && g_pRecentN < 8) g_pRecentN++;
+    wchar_t buf[128];
+    int n = 0;
+    buf[0] = 0;
+    for (int i = 0; i < g_pRecentN; i++) n += wsprintfW(buf + n, i ? L",%06X" : L"%06X", g_pRecent[i]);
+    Wh_SetStringValue(L"recent_colors", buf);
+}
+
+static void PanelApplyColor(unsigned rgb) {
+    g_layout.color[PStyle()][PSlot()] = kColorSet | (rgb & 0xFFFFFFu);
+    PRecentAdd(rgb);
+    RefreshVisual(true);
+}
+
+// ---- themes: a main + small color pair in one click ----
+struct PTheme {
+    const wchar_t* name;
+    unsigned a, b;
+};
+static const PTheme kThemes[] = {
+    {L"Ice", 0xFFFFFF, 0x4CC3FF},   {L"Sunset", 0xFF6B6B, 0xFFC53D}, {L"Mint", 0x7EE081, 0xFFFFFF},
+    {L"Candy", 0xFF8AD1, 0xB48CFF}, {L"Gold", 0xF5D76E, 0xFFF4E0},   {L"Poster", 0x2F6DB5, 0xFF9A3C},
+    {L"Stack", 0xC8C2C2, 0xFFB9AA}, {L"Mono", 0xFFFFFF, 0x999999}};
+static const int kThemeCount = 8;
+
+static void PanelApplyTheme(int i) {
+    if (i < 0 || i >= kThemeCount) return;
+    const int st = PStyle();
+    g_layout.color[st][0] = kColorSet | kThemes[i].a;
+    if (kStyleColorCount[st] >= 2) g_layout.color[st][1] = kColorSet | kThemes[i].b;
+    RefreshVisual(true);
+}
+
+// ---- eyedropper: pick a color from anywhere on the screen ----
+static bool g_pEye = false;
+static unsigned g_pEyeOld = 0;
+
+static bool PScreenColor(unsigned* out) {
+    POINT c;
+    GetCursorPos(&c);
+    HDC dc = GetDC(nullptr);
+    if (!dc) return false;
+    const COLORREF cr = GetPixel(dc, c.x, c.y);
+    ReleaseDC(nullptr, dc);
+    if (cr == CLR_INVALID) return false;
+    *out = ((unsigned)GetRValue(cr) << 16) | ((unsigned)GetGValue(cr) << 8) | (unsigned)GetBValue(cr);
+    return true;
+}
+
+static void PanelStartEyedrop() {
+    if (!g_panel) return;
+    g_pEye = true;
+    g_pEyeOld = g_layout.color[PStyle()][PSlot()];
+    SetCapture(g_panel);
+    g_pToast = L"Click anywhere on screen to pick a color";
+}
+
+static void PanelEyeMove() {
+    unsigned rgb;
+    if (!PScreenColor(&rgb)) return;
+    g_layout.color[PStyle()][PSlot()] = kColorSet | rgb;  // live preview on the real clock
+    wchar_t t[64];
+    wsprintfW(t, L"#%06X  \u00B7  click to pick  \u00B7  Esc cancel", rgb);
+    g_pToast = t;
+    RefreshVisual(true);
+}
+
+static void PanelEyeEnd(bool apply) {
+    if (!g_pEye) return;
+    g_pEye = false;  // before ReleaseCapture, so WM_CAPTURECHANGED does not undo the pick
+    unsigned rgb;
+    if (apply && PScreenColor(&rgb)) PanelApplyColor(rgb);
+    else {
+        g_layout.color[PStyle()][PSlot()] = g_pEyeOld;
+        RefreshVisual(true);
+    }
+    g_pToast.clear();
+    if (g_panel && GetCapture() == g_panel) ReleaseCapture();
+}
+
+static void PHexChanged() {
+    const int st = PStyle(), sl = PSlot();
+    if (g_pHexBuf.size() == 6)
+        g_layout.color[st][sl] = kColorSet | (unsigned)(wcstoul(g_pHexBuf.c_str(), nullptr, 16) & 0xFFFFFFu);
+    else
+        g_layout.color[st][sl] = g_pHexOld;
+    RefreshVisual(true);
+}
+
+static void PHexStart() {
+    g_pHexFocus = true;
+    g_pHexBuf.clear();
+    g_pHexOld = g_layout.color[PStyle()][PSlot()];
+}
+
+// keep = true keeps the typed color, but only when all 6 digits are there.
+static void PHexEnd(bool keep) {
+    if (!g_pHexFocus) return;
+    if (!keep || g_pHexBuf.size() != 6) g_layout.color[PStyle()][PSlot()] = g_pHexOld;
+    else PRecentAdd(PColorOf(PStyle(), PSlot()));
+    g_pHexFocus = false;
+    g_pHexBuf.clear();
+    RefreshVisual(true);
+}
+
+static void PHexAdd(wchar_t c) {
+    if (!g_pHexFocus || g_pHexBuf.size() >= 6) return;
+    g_pHexBuf += c;
+    PHexChanged();
+}
+
+static void PHexPaste() {
+    if (!g_pHexFocus || !OpenClipboard(g_panel)) return;
+    HANDLE h = GetClipboardData(CF_UNICODETEXT);
+    const wchar_t* p = h ? (const wchar_t*)GlobalLock(h) : nullptr;
+    if (p) {
+        while (*p == L' ' || *p == L'#') p++;
+        std::wstring s;
+        for (; *p && s.size() < 6; p++) {
+            wchar_t c = *p;
+            if (c >= L'a' && c <= L'f') c -= 32;
+            if ((c >= L'0' && c <= L'9') || (c >= L'A' && c <= L'F')) s += c;
+            else break;
+        }
+        GlobalUnlock(h);
+        g_pHexBuf = s;
+        PHexChanged();
+    }
+    CloseClipboard();
+}
+
+static void PanelPickColor() {
+    if (!g_panel) return;
+    if (g_pHexFocus) PHexEnd(true);
+    const unsigned cur = PColorOf(PStyle(), PSlot());
+    CHOOSECOLORW cc = {};
+    cc.lStructSize = sizeof(cc);
+    cc.hwndOwner = g_panel;
+    cc.rgbResult = RGB((cur >> 16) & 255, (cur >> 8) & 255, cur & 255);
+    cc.lpCustColors = g_custColors;
+    cc.Flags = CC_FULLOPEN | CC_RGBINIT;
+    g_picking = true;
+    BOOL ok = ChooseColorW(&cc);
+    g_picking = false;
+    if (ok) {
+        PanelApplyColor(((unsigned)GetRValue(cc.rgbResult) << 16) | ((unsigned)GetGValue(cc.rgbResult) << 8) |
+                        (unsigned)GetBValue(cc.rgbResult));
+    }
+    if (g_panelOpen && g_panel) {
+        SetForegroundWindow(g_panel);
+        SetFocus(g_panel);
+    }
+}
+
+static void PanelResetColors() {
+    const int st = PStyle();
+    g_layout.color[st][0] = g_layout.color[st][1] = 0;
+    RefreshVisual(true);
+}
+
+static void PanelSwapColors() {
+    const int st = PStyle();
+    if (kStyleColorCount[st] < 2) return;
+    const unsigned a = PColorOf(st, 0), b = PColorOf(st, 1);
+    g_layout.color[st][0] = kColorSet | b;
+    g_layout.color[st][1] = kColorSet | a;
+    RefreshVisual(true);
+}
+
+// ---- layout sliders ----
+
+static void PSliderRange(int k, int* lo, int* hi) {
+    RECT cr = {g_layout.x, g_layout.y, g_layout.x + g_layout.w, g_layout.y + g_layout.h};
+    MONITORINFO mi = {sizeof(mi)};
+    GetMonitorInfoW(MonitorFromRect(&cr, MONITOR_DEFAULTTONEAREST), &mi);
+    switch (k) {
+        case 0: *lo = mi.rcMonitor.left; *hi = mi.rcMonitor.right - g_layout.w; break;
+        case 1: *lo = mi.rcMonitor.top; *hi = mi.rcMonitor.bottom - g_layout.h; break;
+        case 2: *lo = kMinW; *hi = 1600; break;
+        default: *lo = kMinH; *hi = 900; break;
+    }
+    if (*hi <= *lo) *hi = *lo + 1;
+}
+
+static int PSliderGet(int k) { return k == 0 ? g_layout.x : (k == 1 ? g_layout.y : (k == 2 ? g_layout.w : g_layout.h)); }
+
+static void PSliderSet(int k, int v) {
+    switch (k) {
+        case 0: g_layout.x = v; break;
+        case 1: g_layout.y = v; break;
+        case 2: g_layout.w = Clampi(v, kMinW, kMaxW); break;
+        default: g_layout.h = Clampi(v, kMinH, kMaxH); break;
+    }
+    ApplyClockLayout();
+}
+
+static void PHsvUpdate(int px);  // defined with the Colors tab
+static void PSliderUpdate(int px) {
+    if (g_pSlider < 0) return;
+    if (g_pSlider >= 10) {  // 10..12 = hue / saturation / brightness sliders
+        PHsvUpdate(px);
+        return;
+    }
+    for (const PItem& it : g_pItems) {
+        if (it.id != PI_SLIDER0 + g_pSlider) continue;
+        const float lx = px / g_pk - kPS;
+        float f = (lx - it.r.left) / (it.r.right - it.r.left);
+        f = f < 0.0f ? 0.0f : (f > 1.0f ? 1.0f : f);
+        int lo, hi;
+        PSliderRange(g_pSlider, &lo, &hi);
+        PSliderSet(g_pSlider, lo + (int)(f * (hi - lo) + 0.5f));
+        return;
+    }
+}
+
+// ---- fonts ----
+
+static void PBuildFonts() {
+    g_pFonts.clear();
+    if (g_customFonts) {
+        const UINT32 n = g_customFonts->GetFontFamilyCount();
+        for (UINT32 i = 0; i < n; i++) {
+            std::wstring s = FamilyName(g_customFonts, i);
+            if (!s.empty()) g_pFonts.push_back(s);
+        }
+    }
+    IDWriteFontCollection* sys = nullptr;
+    if (g_dw && SUCCEEDED(g_dw->GetSystemFontCollection(&sys)) && sys) {
+        const UINT32 n = sys->GetFontFamilyCount();
+        for (UINT32 i = 0; i < n; i++) {
+            std::wstring s = FamilyName(sys, i);
+            if (!s.empty()) g_pFonts.push_back(s);
+        }
+    }
+    SafeRelease(sys);
+    std::sort(g_pFonts.begin(), g_pFonts.end(),
+              [](const std::wstring& a, const std::wstring& b) { return Lower(a) < Lower(b); });
+    g_pFonts.erase(std::unique(g_pFonts.begin(), g_pFonts.end(),
+                               [](const std::wstring& a, const std::wstring& b) { return Lower(a) == Lower(b); }),
+                   g_pFonts.end());
+}
+
+static void PFClamp() {
+    const int n = (int)g_pFonts.size();
+    g_pFScroll = Clampi(g_pFScroll, 0, n > kFRows ? n - kFRows : 0);
+}
+
+static void PFScrollToCurrent() {
+    const std::wstring cur = Lower(CustomFontName(g_layout, Clampi(g_pFSlot, 0, 1)));
+    for (size_t i = 0; i < g_pFonts.size(); i++) {
+        if (Lower(g_pFonts[i]) == cur) {
+            g_pFScroll = (int)i - kFRows / 2;
+            break;
+        }
+    }
+    PFClamp();
+}
+
+static void PanelSelectFont(int row) {
+    const int idx = g_pFScroll + row;
+    if (g_layout.style != STYLE_CUSTOM || idx < 0 || idx >= (int)g_pFonts.size()) return;
+    lstrcpynW(g_layout.font[Clampi(g_pFSlot, 0, 1)], g_pFonts[idx].c_str(), 64);
+    RefreshVisual(true);
+}
+
+static void PanelResetFonts() {
+    if (g_layout.style != STYLE_CUSTOM) return;
+    g_layout.font[0][0] = g_layout.font[1][0] = 0;
+    RefreshVisual(true);
+    PToast(L"Fonts reset");
+}
+
+static const std::wstring& FontOfStyle(int st) {
+    switch (st) {
+        case STYLE_BOLD: return g_settings.boldFont;
+        case STYLE_POSTER: return g_settings.posterNumberFont;
+        case STYLE_TECH: return g_settings.techBigFont;
+        case STYLE_STACK: return g_settings.stackFont;
+        case STYLE_SCRIPT: return g_settings.scriptDayFont;
+        case STYLE_END4: return g_settings.end4Font;
+        default: return g_settings.fontName;
+    }
+}
+
+static void PanelSetTab(int t) {
+    if (g_pHexFocus) PHexEnd(true);
+    g_pTab = Clampi(t, 0, kPanelTabs - 1);
+    if (g_pTab == 2) {
+        if (g_pFonts.empty()) PBuildFonts();
+        PFScrollToCurrent();
+    }
+}
+
+// ---- style / layout actions (they change g_layout live, the real clock shows the result) ----
+
+static void StyleBaseSize(int style, int preset, int* w, int* h) {
+    if (style == STYLE_CUSTOM) {
+        const int p = Clampi(preset, 0, kCustomPresetCount - 1);
+        *w = kPresets[p].w;
+        *h = kPresets[p].h;
+    } else {
+        style = Clampi(style, 0, kStyleCount - 1);
+        *w = kStyleDefW[style];
+        *h = kStyleDefH[style];
+    }
+}
+
+// New style: takes that style's proportions, keeps roughly the same visual size and the same center.
+static void PanelSetStyle(int s) {
+    s = Clampi(s, 0, kStyleCount - 1);
+    if (!g_panelOpen || s == g_layout.style) return;
+    if (g_pHexFocus) PHexEnd(true);
+    int ow, oh, nw, nh;
+    StyleBaseSize(g_layout.style, g_layout.preset, &ow, &oh);
+    StyleBaseSize(s, g_layout.preset, &nw, &nh);
+    const float sc = sqrtf((float)g_layout.w * (float)g_layout.h / ((float)ow * (float)oh));
+    const int cxm = g_layout.x + g_layout.w / 2, cym = g_layout.y + g_layout.h / 2;
+    g_layout.style = s;
+    g_layout.w = Clampi((int)(nw * sc + 0.5f), kMinW, kMaxW);
+    g_layout.h = Clampi((int)(nh * sc + 0.5f), kMinH, kMaxH);
+    g_layout.x = cxm - g_layout.w / 2;
+    g_layout.y = cym - g_layout.h / 2;
+    ClampLayoutToScreen(g_layout);
+    ApplyClockLayout();
+}
+
+static void PanelSetPreset(int idx) {
+    if (!g_panelOpen || g_layout.style != STYLE_CUSTOM) return;
+    idx = Clampi(idx, 0, kCustomPresetCount - 1);
+    const int cur = Clampi(g_layout.preset, 0, kCustomPresetCount - 1);
+    if (idx == cur) return;
+    const float sc = (float)g_layout.w / (float)kPresets[cur].w;
+    const int cxm = g_layout.x + g_layout.w / 2, cym = g_layout.y + g_layout.h / 2;
+    g_layout.preset = idx;
+    g_layout.w = Clampi((int)(kPresets[idx].w * sc + 0.5f), kMinW, kMaxW);
+    g_layout.h = Clampi((int)(kPresets[idx].h * sc + 0.5f), kMinH, kMaxH);
+    g_layout.x = cxm - g_layout.w / 2;
+    g_layout.y = cym - g_layout.h / 2;
+    ClampLayoutToScreen(g_layout);
+    ApplyClockLayout();
+}
+
+static void PanelCenter() {
+    RECT cr = {g_layout.x, g_layout.y, g_layout.x + g_layout.w, g_layout.y + g_layout.h};
+    MONITORINFO mi = {sizeof(mi)};
+    GetMonitorInfoW(MonitorFromRect(&cr, MONITOR_DEFAULTTONEAREST), &mi);
+    g_layout.x = mi.rcWork.left + ((mi.rcWork.right - mi.rcWork.left) - g_layout.w) / 2;
+    g_layout.y = mi.rcWork.top + ((mi.rcWork.bottom - mi.rcWork.top) - g_layout.h) / 2;
+    ApplyClockLayout();
+}
+
+// Same as R in the old editor: default position and size for this style, keeps colors / fonts / weight.
+static void PanelResetSize() {
+    Layout d = DefaultLayout(g_layout.style, g_layout.preset);
+    for (int s = 0; s < kStyleCount; s++) {
+        d.color[s][0] = g_layout.color[s][0];
+        d.color[s][1] = g_layout.color[s][1];
+    }
+    d.cweight = g_layout.cweight;
+    lstrcpynW(d.font[0], g_layout.font[0], 64);
+    lstrcpynW(d.font[1], g_layout.font[1], 64);
+    g_layout = d;
+    ApplyClockLayout();
+}
+
+static void PanelCopy() {
+    g_clip = g_layout;
+    g_clipOk = true;
+    PToast(L"Layout copied");
+}
+
+static void PanelPaste() {
+    if (!g_clipOk) {
+        PToast(L"Nothing copied yet");
+        return;
+    }
+    Layout P = g_clip;
+    ClampLayoutToScreen(P);
+    g_layout = P;
+    ApplyClockLayout();
+    PToast(L"Layout pasted - Save to keep it");
+}
+
+static void PanelSetDefault() {
+    SaveProfile(kDefaultKey, g_layout);
+    PToast(L"Saved as the default clock");
+}
+
+static void PanelLoadDefault() {
+    Layout D;
+    if (LoadDefaultLayout(&D)) {
+        g_layout = D;
+        ApplyClockLayout();
+        PToast(L"Default clock loaded - Save to keep it");
+    } else {
+        PToast(L"No default clock saved yet");
+    }
+}
+
+// ---- extras ----
+
+static void PanelToggle(int k) {
+    bool* p = k == 0 ? &g_settings.use24h
+              : k == 1 ? &g_settings.showSeconds
+              : k == 2 ? &g_settings.showDate
+              : k == 3 ? &g_settings.shadow
+                       : &g_settings.sameForAll;
+    *p = !*p;
+    Wh_SetIntValue(kTogKeys[k], *p ? 1 : 0);
+    if (k == 1 && g_ctrl) SetTimer(g_ctrl, TIMER_TICK, TickMs(), nullptr);
+    RefreshVisual(true);
+}
+
+static void PanelSetAccent(int i) {
+    g_accentIdx = Clampi(i, 0, 4);
+    Wh_SetIntValue(L"ov_accent", g_accentIdx);
+}
+
+static void PanelRestore() {
+    for (int k = 0; k < 5; k++) Wh_DeleteValue(kTogKeys[k]);
+    Wh_DeleteValue(L"ov_accent");
+    LoadSettings();
+    if (g_ctrl) SetTimer(g_ctrl, TIMER_TICK, TickMs(), nullptr);
+    RefreshVisual(true);
+    PToast(L"Windhawk settings restored");
+}
+
+// ---- close ----
+
+static void ClosePanel(bool save) {
+    if (!g_panelOpen) return;
+    if (g_pHexFocus) PHexEnd(save);
+    if (g_panel) {
+        if (GetCapture() == g_panel) ReleaseCapture();
+        KillTimer(g_panel, 1);
+        KillTimer(g_panel, 2);
+    }
+    g_panelOpen = false;  // first: wallpaper switching is allowed again
+    g_pDragging = false;
+    g_pSlider = -1;
+    g_pPress = g_pHover = 0;
+    g_pToast.clear();
+    if (save) {
+        SaveProfile(g_settings.sameForAll ? std::wstring(kDefaultKey) : g_pKey, g_layout);
+        Wh_Log(L"Panel: saved layout %d,%d %dx%d style %d for %s", g_layout.x, g_layout.y, g_layout.w, g_layout.h,
+               g_layout.style, g_pKey.c_str());
+    } else {
+        g_layout = g_pBackup;
+    }
+    if (g_panel) ShowWindow(g_panel, SW_HIDE);
+    ApplyClockLayout();
+}
+
+// "Drag on screen": close the panel (keeping the changes, not saved yet) and open the old drag editor.
+static void PanelToEditor() {
+    if (!g_panelOpen) return;
+    if (g_pHexFocus) PHexEnd(true);
+    if (g_panel) {
+        if (GetCapture() == g_panel) ReleaseCapture();
+        KillTimer(g_panel, 1);
+        KillTimer(g_panel, 2);
+        ShowWindow(g_panel, SW_HIDE);
+    }
+    g_panelOpen = false;
+    g_pDragging = false;
+    g_pSlider = -1;
+    g_pPress = g_pHover = 0;
+    g_pToast.clear();
+    EnterEditor();
+}
+
+// ---- tab drawing ----
+
+static void DrawStyleTab(ID2D1SolidColorBrush* br) {
+    const float cx0 = 156.0f, cw = 388.0f;
+    PText(L"Style", RF(cx0, 62, cx0 + 200, 84), 12.0f, DWRITE_FONT_WEIGHT_SEMI_BOLD, 0, PBrush(br, 1, 1, 1, 0.5f));
+
+    for (int i = 0; i < kStyleCount; i++) {
+        const float x = cx0 + (i % 3) * (120.0f + 14.0f);
+        const float y = 90.0f + (i / 3) * (70.0f + 10.0f);
+        const D2D1_RECT_F r = RF(x, y, x + 120.0f, y + 70.0f);
+        const int id = PI_STYLE0 + i;
+        const bool sel = (g_layout.style == i);
+        PAdd(r, id);
+
+        if (sel) FillRR(r, 12.0f, ABr(br, 0.14f));
+        else FillRR(r, 12.0f, PBrush(br, 1, 1, 1, PDown(id) ? 0.10f : (PHover(id) ? 0.085f : 0.045f)));
+        if (sel) StrokeRR(r, 12.0f, ABr(br, 0.95f), 1.5f);
+        else StrokeRR(r, 12.0f, PBrush(br, 1, 1, 1, 0.07f), 1.0f);
+
+        unsigned c = sel ? EffectiveColor(0) : g_settings.defColor[i][0];
+        ID2D1SolidColorBrush* pb = PBrush(br, ((c >> 16) & 255) / 255.0f, ((c >> 8) & 255) / 255.0f,
+                                          (c & 255) / 255.0f, 1.0f);
+        DrawPreviewSample(i, x + 60.0f, y + 27.0f, 96.0f, pb);
+
+        wchar_t num[4];
+        wsprintfW(num, L"%d", i + 1);
+        PText(num, RF(x + 9, y + 4, x + 30, y + 18), 10.0f, DWRITE_FONT_WEIGHT_NORMAL, 0, PBrush(br, 1, 1, 1, 0.35f));
+        PText(kStyleNames[i], RF(x, y + 48, x + 120, y + 66), 11.5f,
+              sel ? DWRITE_FONT_WEIGHT_SEMI_BOLD : DWRITE_FONT_WEIGHT_NORMAL, 1,
+              PBrush(br, 1, 1, 1, sel ? 1.0f : 0.8f));
+    }
+
+    if (g_layout.style == STYLE_CUSTOM) {
+        PText(L"Layout", RF(cx0, 334, cx0 + 200, 354), 12.0f, DWRITE_FONT_WEIGHT_SEMI_BOLD, 0, PBrush(br, 1, 1, 1, 0.5f));
+        const int n = kCustomPresetCount;
+        const float pw = (cw - (n - 1) * 8.0f) / n;
+        for (int i = 0; i < n; i++) {
+            const float x = cx0 + i * (pw + 8.0f);
+            DrawChip(br, RF(x, 358, x + pw, 386), kPresets[i].name, g_layout.preset == i, PI_PRESET0 + i);
+        }
+        PText(L"Weight", RF(cx0, 394, cx0 + 200, 414), 12.0f, DWRITE_FONT_WEIGHT_SEMI_BOLD, 0, PBrush(br, 1, 1, 1, 0.5f));
+        const float ww = (cw - 3 * 8.0f) / 4.0f;
+        for (int i = 0; i < 4; i++) {
+            const float x = cx0 + i * (ww + 8.0f);
+            DrawChip(br, RF(x, 418, x + ww, 446), kWeightNames[i], Clampi(g_layout.cweight, 0, 3) == i,
+                     PI_WEIGHT0 + i);
+        }
+    } else {
+        PText(L"Pick Custom for layouts, weights and fonts.", RF(cx0, 332, cx0 + cw, 352), 11.5f,
+              DWRITE_FONT_WEIGHT_NORMAL, 0, PBrush(br, 1, 1, 1, 0.45f));
+        wchar_t buf[64];
+        wsprintfW(buf, L"Clock size  %d \u00D7 %d px", g_layout.w, g_layout.h);
+        PText(buf, RF(cx0, 352, cx0 + cw, 372), 11.5f, DWRITE_FONT_WEIGHT_NORMAL, 0, PBrush(br, 1, 1, 1, 0.45f));
+    }
+}
+
+static void DrawHsvSlider(ID2D1SolidColorBrush* br, float y, const wchar_t* label, int k, float f,
+                          const unsigned* cols, int nc, unsigned thumb, const wchar_t* val) {
+    const float cx0 = 156.0f, cw = 388.0f;
+    const float x0 = cx0 + 34.0f, x1 = cx0 + cw - 44.0f, my = y + 12.0f;
+    const int id = PI_HSV0 + k;
+    PAdd(RF(x0 - 4.0f, y, x1 + 4.0f, y + 24.0f), id);
+
+    PText(label, RF(cx0, y, cx0 + 32, y + 24), 11.5f, DWRITE_FONT_WEIGHT_NORMAL, 0, PBrush(br, 1, 1, 1, 0.6f));
+
+    D2D1_GRADIENT_STOP gs[8];
+    for (int i = 0; i < nc; i++) {
+        gs[i].position = nc > 1 ? (float)i / (float)(nc - 1) : 0.0f;
+        gs[i].color = D2D1_COLOR_F{((cols[i] >> 16) & 255) / 255.0f, ((cols[i] >> 8) & 255) / 255.0f,
+                                   (cols[i] & 255) / 255.0f, 1.0f};
+    }
+    ID2D1GradientStopCollection* coll = nullptr;
+    ID2D1LinearGradientBrush* gb = nullptr;
+    if (SUCCEEDED(g_rt->CreateGradientStopCollection(gs, (UINT32)nc, &coll)) && coll) {
+        D2D1_LINEAR_GRADIENT_BRUSH_PROPERTIES lp;
+        lp.startPoint = D2D1::Point2F(x0, 0.0f);
+        lp.endPoint = D2D1::Point2F(x1, 0.0f);
+        g_rt->CreateLinearGradientBrush(lp, coll, &gb);
+    }
+    if (gb) FillRR(RF(x0, my - 5.0f, x1, my + 5.0f), 5.0f, gb);
+    SafeRelease(gb);
+    SafeRelease(coll);
+    StrokeRR(RF(x0, my - 5.0f, x1, my + 5.0f), 5.0f, PBrush(br, 1, 1, 1, 0.12f), 1.0f);
+
+    const float tx = x0 + f * (x1 - x0);
+    const bool act = (g_pSlider == 10 + k) || PHover(id);
+    FillCircle(tx, my, act ? 10.0f : 9.0f, PBrush(br, 0, 0, 0, 0.35f));
+    FillCircle(tx, my, act ? 9.0f : 8.0f, PBrush(br, 1, 1, 1, 1.0f));
+    FillCircle(tx, my, 6.0f, PBrush(br, ((thumb >> 16) & 255) / 255.0f, ((thumb >> 8) & 255) / 255.0f,
+                                    (thumb & 255) / 255.0f, 1.0f));
+
+    PText(val, RF(cx0 + cw - 40, y, cx0 + cw, y + 24), 11.5f, DWRITE_FONT_WEIGHT_SEMI_BOLD, 2, PBrush(br, 1, 1, 1, 0.85f));
+}
+
+static void DrawColorsTab(ID2D1SolidColorBrush* br) {
+    const float cx0 = 156.0f, cw = 388.0f;
+    const int st = PStyle(), n = kStyleColorCount[st], sl = PSlot();
+    const unsigned cur = PColorOf(st, sl);
+    wchar_t buf[96];
+    PEnsureHsv();
+    auto cb = [&](unsigned c, float a) {
+        return PBrush(br, ((c >> 16) & 255) / 255.0f, ((c >> 8) & 255) / 255.0f, (c & 255) / 255.0f, a);
+    };
+
+    // 1) color slots
+    const float cardW = (cw - (n - 1) * 10.0f) / n;
+    for (int j = 0; j < n; j++) {
+        const float x = cx0 + j * (cardW + 10.0f);
+        const D2D1_RECT_F r = RF(x, 60, x + cardW, 104);
+        const int id = PI_COLSLOT0 + j;
+        PAdd(r, id);
+        if (j == sl) FillRR(r, 12.0f, ABr(br, 0.14f));
+        else FillRR(r, 12.0f, PBrush(br, 1, 1, 1, PHover(id) ? 0.085f : 0.045f));
+        if (j == sl) StrokeRR(r, 12.0f, ABr(br, 0.95f), 1.5f);
+        else StrokeRR(r, 12.0f, PBrush(br, 1, 1, 1, 0.07f), 1.0f);
+        const unsigned c = PColorOf(st, j);
+        FillCircle(x + 24.0f, 82.0f, 12.0f, cb(c, 1.0f));
+        StrokeCircle(x + 24.0f, 82.0f, 12.0f, PBrush(br, 1, 1, 1, 0.25f), 1.0f);
+        PText(kStyleColorNames[st][j], RF(x + 44, 62, x + cardW - 6, 82), 12.5f, DWRITE_FONT_WEIGHT_SEMI_BOLD, 0,
+              PBrush(br, 1, 1, 1, 0.92f));
+        wsprintfW(buf, L"#%06X", c);
+        PText(buf, RF(x + 44, 82, x + cardW - 6, 102), 11.0f, DWRITE_FONT_WEIGHT_NORMAL, 0, PBrush(br, 1, 1, 1, 0.5f));
+    }
+
+    // 2) hue / saturation / brightness
+    {
+        const unsigned hueCols[7] = {0xFF0000, 0xFFFF00, 0x00FF00, 0x00FFFF, 0x0000FF, 0xFF00FF, 0xFF0000};
+        const unsigned satCols[2] = {HsvToRgb(g_pHue, 0.0f, 1.0f), HsvToRgb(g_pHue, 1.0f, 1.0f)};
+        const unsigned valCols[2] = {0x000000u, HsvToRgb(g_pHue, g_pSat, 1.0f)};
+        wchar_t v[16];
+        wsprintfW(v, L"%d\u00B0", (int)(g_pHue + 0.5f));
+        DrawHsvSlider(br, 114, L"Hue", 0, g_pHue / 360.0f, hueCols, 7, HsvToRgb(g_pHue, 1.0f, 1.0f), v);
+        wsprintfW(v, L"%d", (int)(g_pSat * 100.0f + 0.5f));
+        lstrcatW(v, L"%");
+        DrawHsvSlider(br, 140, L"Sat", 1, g_pSat, satCols, 2, cur, v);
+        wsprintfW(v, L"%d", (int)(g_pVal * 100.0f + 0.5f));
+        lstrcatW(v, L"%");
+        DrawHsvSlider(br, 166, L"Bright", 2, g_pVal, valCols, 2, cur, v);
+    }
+
+    // 3) hex + tools
+    {
+        const D2D1_RECT_F r = RF(cx0, 198, cx0 + 92, 230);
+        PAdd(r, PI_HEX);
+        FillRR(r, 10.0f, PBrush(br, 0, 0, 0, 0.30f));
+        if (g_pHexFocus) StrokeRR(r, 10.0f, ABr(br, 0.95f), 1.5f);
+        else StrokeRR(r, 10.0f, PBrush(br, 1, 1, 1, PHover(PI_HEX) ? 0.22f : 0.10f), 1.0f);
+        if (g_pHexFocus) {
+            wchar_t shown[8];
+            for (int i = 0; i < 6; i++) shown[i] = i < (int)g_pHexBuf.size() ? g_pHexBuf[i] : L'_';
+            shown[6] = 0;
+            wsprintfW(buf, L"#%s", shown);
+        } else {
+            wsprintfW(buf, L"#%06X", cur);
+        }
+        PTextF(buf, RF(cx0 + 10, 198, cx0 + 90, 230), 13.0f, std::wstring(L"Consolas"), DWRITE_FONT_WEIGHT_NORMAL, 0,
+               PBrush(br, 1, 1, 1, g_pHexFocus ? 1.0f : 0.85f));
+
+        const float bw = 67.0f, gap = 6.0f;
+        float x = cx0 + 100.0f;
+        DrawButton(br, RF(x, 198, x + bw, 230), L"Eyedrop", PI_EYE, g_pEye);
+        x += bw + gap;
+        DrawButton(br, RF(x, 198, x + bw, 230), L"Windows", PI_PICKER);
+        x += bw + gap;
+        DrawButton(br, RF(x, 198, x + bw, 230), L"Reset", PI_RESETCOL);
+        x += bw + gap;
+        if (n >= 2) DrawButton(br, RF(x, 198, x + bw, 230), L"Swap", PI_SWAPCOL);
+    }
+
+    // 4) themes
+    {
+        int hov = -1;
+        if (g_pHover >= PI_THEME0 && g_pHover < PI_THEME0 + kThemeCount) hov = g_pHover - PI_THEME0;
+        if (hov >= 0) wsprintfW(buf, L"Themes  \u00B7  %s", kThemes[hov].name);
+        else wsprintfW(buf, L"Themes");
+        PText(buf, RF(cx0, 240, cx0 + cw, 258), 12.0f, DWRITE_FONT_WEIGHT_SEMI_BOLD, 0, PBrush(br, 1, 1, 1, 0.5f));
+        const float step = (cw - 40.0f) / (float)(kThemeCount - 1);
+        for (int i = 0; i < kThemeCount; i++) {
+            const float x = cx0 + i * step;
+            const D2D1_RECT_F r = RF(x, 260, x + 40, 286);
+            const int id = PI_THEME0 + i;
+            PAdd(r, id);
+            g_rt->PushAxisAlignedClip(RF(x, 260, x + 20, 286), D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
+            FillRR(r, 8.0f, cb(kThemes[i].a, 1.0f));
+            g_rt->PopAxisAlignedClip();
+            g_rt->PushAxisAlignedClip(RF(x + 20, 260, x + 40, 286), D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
+            FillRR(r, 8.0f, cb(n >= 2 ? kThemes[i].b : kThemes[i].a, 1.0f));
+            g_rt->PopAxisAlignedClip();
+            const bool on = (PColorOf(st, 0) == kThemes[i].a) && (n < 2 || PColorOf(st, 1) == kThemes[i].b);
+            if (on) StrokeRR(RF(x - 2, 258, x + 42, 288), 10.0f, ABr(br, 1.0f), 2.0f);
+            else StrokeRR(r, 8.0f, PBrush(br, 1, 1, 1, PHover(id) ? 0.6f : 0.15f), 1.0f);
+        }
+    }
+
+    // 5) palette
+    PText(L"Colors", RF(cx0, 296, cx0 + cw, 314), 12.0f, DWRITE_FONT_WEIGHT_SEMI_BOLD, 0, PBrush(br, 1, 1, 1, 0.5f));
+    const float step = (cw - 28.0f) / 11.0f;
+    for (int i = 0; i < 36; i++) {
+        const float x = cx0 + (i % 12) * step;
+        const float y = 318.0f + (i / 12) * 28.0f;
+        const D2D1_RECT_F r = RF(x, y, x + 28, y + 24);
+        const int id = PI_PAL0 + i;
+        PAdd(r, id);
+        FillRR(r, 7.0f, cb(kPalette[i], 1.0f));
+        if (kPalette[i] == cur) StrokeRR(RF(x - 2, y - 2, x + 30, y + 26), 9.0f, ABr(br, 1.0f), 2.0f);
+        else StrokeRR(r, 7.0f, PBrush(br, 1, 1, 1, PHover(id) ? 0.6f : 0.15f), 1.0f);
+    }
+
+    // 6) recent
+    PText(L"Recent", RF(cx0, 404, cx0 + cw, 422), 12.0f, DWRITE_FONT_WEIGHT_SEMI_BOLD, 0, PBrush(br, 1, 1, 1, 0.5f));
+    for (int i = 0; i < 8; i++) {
+        const float x = cx0 + i * step;
+        const D2D1_RECT_F r = RF(x, 424, x + 28, 448);
+        if (i < g_pRecentN) {
+            const int id = PI_RECENT0 + i;
+            PAdd(r, id);
+            FillRR(r, 7.0f, cb(g_pRecent[i], 1.0f));
+            if (g_pRecent[i] == cur) StrokeRR(RF(x - 2, 422, x + 30, 450), 9.0f, ABr(br, 1.0f), 2.0f);
+            else StrokeRR(r, 7.0f, PBrush(br, 1, 1, 1, PHover(id) ? 0.6f : 0.15f), 1.0f);
+        } else {
+            StrokeRR(r, 7.0f, PBrush(br, 1, 1, 1, 0.07f), 1.0f);
+        }
+    }
+}
+
+static void DrawFontsTab(ID2D1SolidColorBrush* br) {
+    const float cx0 = 156.0f, cw = 388.0f;
+    wchar_t buf[160];
+
+    if (g_layout.style != STYLE_CUSTOM) {
+        PText(L"Fonts", RF(cx0, 62, cx0 + cw, 92), 20.0f, DWRITE_FONT_WEIGHT_SEMI_BOLD, 0, PBrush(br, 1, 1, 1, 0.9f));
+        wsprintfW(buf, L"The %s style uses:", kStyleNames[PStyle()]);
+        PText(buf, RF(cx0, 104, cx0 + cw, 126), 12.5f, DWRITE_FONT_WEIGHT_NORMAL, 0, PBrush(br, 1, 1, 1, 0.6f));
+        PTextF(FontOfStyle(PStyle()).c_str(), RF(cx0, 128, cx0 + cw, 170), 26.0f, FontOfStyle(PStyle()),
+               DWRITE_FONT_WEIGHT_NORMAL, 0, PBrush(br, 1, 1, 1, 0.95f));
+        PText(L"That font comes from the Windhawk settings of this mod.", RF(cx0, 184, cx0 + cw, 204), 11.5f,
+              DWRITE_FONT_WEIGHT_NORMAL, 0, PBrush(br, 1, 1, 1, 0.45f));
+        PText(L"Fonts picked here are saved per wallpaper, for the Custom style.", RF(cx0, 204, cx0 + cw, 224), 11.5f,
+              DWRITE_FONT_WEIGHT_NORMAL, 0, PBrush(br, 1, 1, 1, 0.45f));
+        DrawButton(br, RF(cx0, 244, cx0 + 200, 280), L"Switch to Custom style", PI_GOCUSTOM, true);
+        return;
+    }
+
+    static const wchar_t* const slotNames[2] = {L"Main font", L"Small font"};
+    for (int s = 0; s < 2; s++) {
+        const float x = cx0 + s * 158.0f;
+        const D2D1_RECT_F r = RF(x, 64, x + 150, 108);
+        const int id = PI_FSLOT0 + s;
+        const bool sel = (g_pFSlot == s);
+        PAdd(r, id);
+        if (sel) FillRR(r, 10.0f, ABr(br, 0.14f));
+        else FillRR(r, 10.0f, PBrush(br, 1, 1, 1, PHover(id) ? 0.085f : 0.045f));
+        if (sel) StrokeRR(r, 10.0f, ABr(br, 0.95f), 1.5f);
+        else StrokeRR(r, 10.0f, PBrush(br, 1, 1, 1, 0.07f), 1.0f);
+        PText(slotNames[s], RF(x + 10, 67, x + 140, 83), 10.5f, DWRITE_FONT_WEIGHT_NORMAL, 0, PBrush(br, 1, 1, 1, 0.5f));
+        const std::wstring cur = CustomFontName(g_layout, s);
+        PTextF(cur.c_str(), RF(x + 10, 83, x + 140, 106), 14.0f, cur, DWRITE_FONT_WEIGHT_NORMAL, 0,
+               PBrush(br, 1, 1, 1, 0.95f));
+    }
+    DrawButton(br, RF(cx0 + 318, 64, cx0 + 388, 108), L"Reset", PI_FRESET);
+
+    const D2D1_RECT_F box = RF(cx0, 118, cx0 + cw, 436);
+    FillRR(box, 12.0f, PBrush(br, 0, 0, 0, 0.22f));
+    StrokeRR(box, 12.0f, PBrush(br, 1, 1, 1, 0.07f), 1.0f);
+
+    const int n = (int)g_pFonts.size();
+    const std::wstring curLow = Lower(CustomFontName(g_layout, Clampi(g_pFSlot, 0, 1)));
+    for (int i = 0; i < kFRows; i++) {
+        const int idx = g_pFScroll + i;
+        if (idx >= n) break;
+        const float y = 124.0f + i * 30.0f;
+        const D2D1_RECT_F r = RF(cx0 + 6, y, cx0 + cw - 16, y + 28);
+        const int id = PI_FROW0 + i;
+        PAdd(r, id);
+        const bool sel = (Lower(g_pFonts[idx]) == curLow);
+        if (sel) FillRR(r, 8.0f, ABr(br, 0.18f));
+        else if (PHover(id)) FillRR(r, 8.0f, PBrush(br, 1, 1, 1, PDown(id) ? 0.10f : 0.06f));
+        PTextF(g_pFonts[idx].c_str(), RF(cx0 + 16, y, cx0 + cw - 24, y + 28), 15.0f, g_pFonts[idx],
+               DWRITE_FONT_WEIGHT_NORMAL, 0, PBrush(br, 1, 1, 1, sel ? 1.0f : 0.85f));
+    }
+    if (n > kFRows) {
+        const float trackT = 124.0f, trackH = 300.0f;
+        const float th = std::max(24.0f, trackH * kFRows / n);
+        const float ty = trackT + (trackH - th) * g_pFScroll / (float)(n - kFRows);
+        FillRR(RF(cx0 + cw - 11, ty, cx0 + cw - 7, ty + th), 2.0f, PBrush(br, 1, 1, 1, 0.30f));
+    }
+    wsprintfW(buf, L"%d fonts  \u00B7  scroll with the mouse wheel", n);
+    PText(buf, RF(cx0, 440, cx0 + cw, 458), 11.0f, DWRITE_FONT_WEIGHT_NORMAL, 0, PBrush(br, 1, 1, 1, 0.4f));
+}
+
+static void DrawSlider(ID2D1SolidColorBrush* br, float y, const wchar_t* label, int k) {
+    const float cx0 = 156.0f, cw = 388.0f;
+    int lo, hi;
+    PSliderRange(k, &lo, &hi);
+    const int v = PSliderGet(k);
+    float f = (float)(v - lo) / (float)(hi - lo);
+    f = f < 0.0f ? 0.0f : (f > 1.0f ? 1.0f : f);
+
+    PText(label, RF(cx0, y, cx0 + 52, y + 32), 12.5f, DWRITE_FONT_WEIGHT_NORMAL, 0, PBrush(br, 1, 1, 1, 0.7f));
+    const float x0 = cx0 + 62.0f, x1 = cx0 + cw - 64.0f, my = y + 16.0f;
+    const int id = PI_SLIDER0 + k;
+    PAdd(RF(x0, y + 2, x1, y + 30), id);
+    FillRR(RF(x0, my - 2, x1, my + 2), 2.0f, PBrush(br, 1, 1, 1, 0.14f));
+    const float tx = x0 + f * (x1 - x0);
+    FillRR(RF(x0, my - 2, tx, my + 2), 2.0f, ABr(br, 0.9f));
+    const bool act = (g_pSlider == k) || PHover(id);
+    FillCircle(tx, my, act ? 9.0f : 8.0f, PBrush(br, 1, 1, 1, 1.0f));
+    StrokeCircle(tx, my, act ? 9.0f : 8.0f, ABr(br, 1.0f), 2.0f);
+
+    wchar_t buf[24];
+    wsprintfW(buf, L"%d", v);
+    PText(buf, RF(cx0 + cw - 58, y, cx0 + cw, y + 32), 12.5f, DWRITE_FONT_WEIGHT_SEMI_BOLD, 2, PBrush(br, 1, 1, 1, 0.9f));
+}
+
+static void DrawLayoutTab(ID2D1SolidColorBrush* br) {
+    const float cx0 = 156.0f, cw = 388.0f;
+    static const wchar_t* const names[4] = {L"X", L"Y", L"Width", L"Height"};
+    for (int k = 0; k < 4; k++) DrawSlider(br, 66.0f + k * 38.0f, names[k], k);
+
+    const float bw = (cw - 16.0f) / 3.0f;
+    DrawButton(br, RF(cx0, 226, cx0 + bw, 260), L"Drag on screen", PI_DRAG, true);
+    DrawButton(br, RF(cx0 + bw + 8, 226, cx0 + 2 * bw + 8, 260), L"Center", PI_CENTER);
+    DrawButton(br, RF(cx0 + 2 * bw + 16, 226, cx0 + cw, 260), L"Reset", PI_RESETSIZE);
+
+    wchar_t buf[128];
+    if (g_clipOk)
+        wsprintfW(buf, L"Clipboard  \u00B7  copied: %s %d \u00D7 %d", kStyleNames[Clampi(g_clip.style, 0, kStyleCount - 1)],
+                  g_clip.w, g_clip.h);
+    else
+        wsprintfW(buf, L"Clipboard  \u00B7  nothing copied yet");
+    PText(buf, RF(cx0, 274, cx0 + cw, 296), 12.0f, DWRITE_FONT_WEIGHT_SEMI_BOLD, 0, PBrush(br, 1, 1, 1, 0.5f));
+    DrawButton(br, RF(cx0, 300, cx0 + 190, 334), L"Copy layout", PI_COPY);
+    DrawButton(br, RF(cx0 + 198, 300, cx0 + cw, 334), L"Paste layout", PI_PASTE);
+
+    PText(L"Default clock", RF(cx0, 348, cx0 + cw, 370), 12.0f, DWRITE_FONT_WEIGHT_SEMI_BOLD, 0, PBrush(br, 1, 1, 1, 0.5f));
+    DrawButton(br, RF(cx0, 374, cx0 + 190, 408), L"Set as default", PI_SETDEF);
+    DrawButton(br, RF(cx0 + 198, 374, cx0 + cw, 408), L"Load default", PI_LOADDEF);
+
+    PText(L"Drag on screen opens the drag editor. Save in it, or Esc.", RF(cx0, 420, cx0 + cw, 440), 11.0f,
+          DWRITE_FONT_WEIGHT_NORMAL, 0, PBrush(br, 1, 1, 1, 0.4f));
+}
+
+static void DrawExtrasTab(ID2D1SolidColorBrush* br) {
+    const float cx0 = 156.0f, cw = 388.0f;
+    const bool vals[5] = {g_settings.use24h, g_settings.showSeconds, g_settings.showDate, g_settings.shadow,
+                          g_settings.sameForAll};
+    for (int k = 0; k < 5; k++) DrawToggle(br, 64.0f + k * 38.0f, kTogNames[k], vals[k], PI_TOG0 + k);
+
+    PText(L"Accent color", RF(cx0, 262, cx0 + 200, 282), 12.0f, DWRITE_FONT_WEIGHT_SEMI_BOLD, 0, PBrush(br, 1, 1, 1, 0.5f));
+    for (int i = 0; i < 5; i++) {
+        const float x = cx0 + 4.0f + i * 46.0f;
+        const int id = PI_ACC0 + i;
+        PAdd(RF(x, 286, x + 28, 314), id);
+        const float* c = kAccents[i];
+        FillCircle(x + 14.0f, 300.0f, 12.0f, PBrush(br, c[0], c[1], c[2], 1.0f));
+        if (i == g_accentIdx) StrokeCircle(x + 14.0f, 300.0f, 16.0f, PBrush(br, 1, 1, 1, 0.9f), 2.0f);
+        else if (PHover(id)) StrokeCircle(x + 14.0f, 300.0f, 15.0f, PBrush(br, 1, 1, 1, 0.4f), 1.5f);
+    }
+
+    DrawButton(br, RF(cx0, 338, cx0 + 220, 372), L"Restore Windhawk settings", PI_RESTORE);
+    PText(L"These toggles override the Windhawk settings of the mod", RF(cx0, 384, cx0 + cw, 404), 11.0f,
+          DWRITE_FONT_WEIGHT_NORMAL, 0, PBrush(br, 1, 1, 1, 0.4f));
+    PText(L"until you press Restore. They apply to every wallpaper.", RF(cx0, 402, cx0 + cw, 422), 11.0f,
+          DWRITE_FONT_WEIGHT_NORMAL, 0, PBrush(br, 1, 1, 1, 0.4f));
+}
+
+static void DrawPanel() {
+    const float W = (float)kPW, H = (float)kPH;
+    ID2D1SolidColorBrush* br = MakeBrush(1, 1, 1, 1);
+    if (!br) return;
+
+    // soft shadow
+    for (int i = 1; i <= 14; i++) {
+        const float e = (float)i;
+        D2D1_ROUNDED_RECT sr = {RF(-e, -e + 5.0f, W + e, H + e + 5.0f), 16.0f + e, 16.0f + e};
+        g_rt->DrawRoundedRectangle(&sr, PBrush(br, 0, 0, 0, 0.045f * (1.0f - e / 15.0f)), 1.6f);
+    }
+
+    // glass card
+    FillRR(RF(0, 0, W, H), 16.0f, PBrush(br, 0.066f, 0.070f, 0.090f, 0.95f));
+    StrokeRR(RF(0, 0, W, H), 16.0f, PBrush(br, 1, 1, 1, 0.10f), 1.0f);
+
+    // sidebar background + divider lines
+    FillR(RF(1, (float)kPTitleH + 1, (float)kPSideW, H - kPFootH), PBrush(br, 0, 0, 0, 0.18f));
+    FillR(RF((float)kPSideW, (float)kPTitleH + 1, (float)kPSideW + 1, H - kPFootH), PBrush(br, 1, 1, 1, 0.06f));
+    FillR(RF(1, (float)kPTitleH, W - 1, (float)kPTitleH + 1), PBrush(br, 1, 1, 1, 0.07f));
+    FillR(RF(1, H - kPFootH, W - 1, H - kPFootH + 1), PBrush(br, 1, 1, 1, 0.07f));
+
+    // title bar (first item, so the buttons on top of it win the hit test)
+    PAdd(RF(0, 0, W, (float)kPTitleH), PI_TITLE);
+    FillCircle(28.0f, 26.0f, 5.0f, ABr(br, 1.0f));
+    PText(L"Desktop Clock", RF(44, 0, 200, (float)kPTitleH), 15.0f, DWRITE_FONT_WEIGHT_SEMI_BOLD, 0, PBrush(br, 1, 1, 1, 0.95f));
+    PText(L"Settings", RF(152, 0, 260, (float)kPTitleH), 12.0f, DWRITE_FONT_WEIGHT_NORMAL, 0, PBrush(br, 1, 1, 1, 0.38f));
+
+    // close button
+    {
+        const D2D1_RECT_F r = RF(W - 46, 12, W - 18, 40);
+        PAdd(r, PI_CLOSE);
+        if (PHover(PI_CLOSE)) FillRR(r, 14.0f, PBrush(br, 0.93f, 0.30f, 0.33f, PDown(PI_CLOSE) ? 0.95f : 0.75f));
+        const float cx = W - 32, cy = 26;
+        ID2D1SolidColorBrush* xb = PBrush(br, 1, 1, 1, 0.85f);
+        g_rt->DrawLine(D2D1::Point2F(cx - 5, cy - 5), D2D1::Point2F(cx + 5, cy + 5), xb, 1.6f);
+        g_rt->DrawLine(D2D1::Point2F(cx - 5, cy + 5), D2D1::Point2F(cx + 5, cy - 5), xb, 1.6f);
+    }
+
+    // sidebar tabs
+    for (int i = 0; i < kPanelTabs; i++) {
+        const float ty = (float)kPTitleH + 14.0f + i * 44.0f;
+        const D2D1_RECT_F r = RF(12, ty, (float)kPSideW - 12, ty + 38);
+        const int id = PI_TAB0 + i;
+        const bool act = (g_pTab == i);
+        PAdd(r, id);
+        if (act) {
+            FillRR(r, 10.0f, ABr(br, 0.16f));
+            FillRR(RF(12, ty + 9, 15, ty + 29), 1.5f, ABr(br, 1.0f));
+        } else if (PHover(id)) {
+            FillRR(r, 10.0f, PBrush(br, 1, 1, 1, PDown(id) ? 0.10f : 0.06f));
+        }
+        PText(kPanelTabNames[i], RF(30, ty, (float)kPSideW - 12, ty + 38), 13.0f,
+              act ? DWRITE_FONT_WEIGHT_SEMI_BOLD : DWRITE_FONT_WEIGHT_NORMAL, 0, PBrush(br, 1, 1, 1, act ? 1.0f : 0.62f));
+    }
+
+    // content
+    switch (g_pTab) {
+        case 0: DrawStyleTab(br); break;
+        case 1: DrawColorsTab(br); break;
+        case 2: DrawFontsTab(br); break;
+        case 3: DrawLayoutTab(br); break;
+        default: DrawExtrasTab(br); break;
+    }
+
+    // footer
+    {
+        const float fy = H - kPFootH;
+        if (!g_pToast.empty())
+            PText(g_pToast.c_str(), RF(20, fy, W - 230, H), 12.0f, DWRITE_FONT_WEIGHT_SEMI_BOLD, 0, ABr(br, 1.0f));
+        else
+            PText(L"Esc  cancel   \u00B7   Enter  save   \u00B7   Tab  next tab", RF(20, fy, W - 230, H), 11.0f,
+                  DWRITE_FONT_WEIGHT_NORMAL, 0, PBrush(br, 1, 1, 1, 0.38f));
+        DrawButton(br, RF(W - 218, fy + 13, W - 122, fy + 47), L"Cancel", PI_CANCEL);
+        DrawButton(br, RF(W - 112, fy + 13, W - 16, fy + 47), L"Save", PI_SAVE, true);
+    }
+
+    br->Release();
+}
+
+static void PaintPanel() {
+    if (!g_panel || !g_panelOpen || !EnsureGraphics()) return;
+    const int bw = (int)((kPW + 2 * kPS) * g_pk + 0.5f);
+    const int bh = (int)((kPH + 2 * kPS) * g_pk + 0.5f);
+    Frame f;
+    if (!CreateFrame(f, bw, bh)) return;
+
+    const float ease = 1.0f - powf(1.0f - g_pAnim, 3.0f);  // open animation: fade + slide in from the right
+    RECT rc = {0, 0, bw, bh};
+    if (SUCCEEDED(g_rt->BindDC(f.dc, &rc))) {
+        g_rt->BeginDraw();
+        g_rt->SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE);
+        D2D1_COLOR_F clear = {0, 0, 0, 0};
+        g_rt->Clear(&clear);
+        g_rt->SetTransform(D2D1::Matrix3x2F::Translation((float)kPS + (1.0f - ease) * 18.0f, (float)kPS) *
+                           D2D1::Matrix3x2F::Scale(D2D1::SizeF(g_pk, g_pk)));
+        g_pItems.clear();
+        DrawPanel();
+        g_rt->SetTransform(D2D1::Matrix3x2F::Identity());
+        HRESULT hr = g_rt->EndDraw();
+        if (hr == kRecreateTarget) SafeRelease(g_rt);
+
+        BLENDFUNCTION bf = {AC_SRC_OVER, 0, (BYTE)(255.0f * ease + 0.5f), AC_SRC_ALPHA};
+        POINT src = {0, 0};
+        SIZE sz = {bw, bh};
+        UpdateLayeredWindow(g_panel, nullptr, nullptr, &sz, f.dc, &src, 0, &bf, ULW_ALPHA);
+    }
+    DestroyFrame(f);
+}
+
+static int PanelHit(int px, int py) {
+    const float lx = px / g_pk - kPS, ly = py / g_pk - kPS;
+    for (int i = (int)g_pItems.size() - 1; i >= 0; i--) {
+        const D2D1_RECT_F& r = g_pItems[i].r;
+        if (lx >= r.left && lx < r.right && ly >= r.top && ly < r.bottom) return g_pItems[i].id;
+    }
+    return PI_NONE;
+}
+
+static void PanelClick(int id) {
+    if (id != PI_HEX && g_pHexFocus) PHexEnd(true);
+    if (id == PI_CLOSE || id == PI_CANCEL) ClosePanel(false);
+    else if (id == PI_SAVE) ClosePanel(true);
+    else if (id >= PI_TAB0 && id < PI_TAB0 + kPanelTabs) PanelSetTab(id - PI_TAB0);
+    else if (id >= PI_STYLE0 && id < PI_STYLE0 + kStyleCount) PanelSetStyle(id - PI_STYLE0);
+    else if (id >= PI_PRESET0 && id < PI_PRESET0 + kCustomPresetCount) PanelSetPreset(id - PI_PRESET0);
+    else if (id >= PI_WEIGHT0 && id < PI_WEIGHT0 + 4) {
+        if (g_layout.style == STYLE_CUSTOM) {
+            g_layout.cweight = id - PI_WEIGHT0;
+            RefreshVisual(true);
+        }
+    }
+    else if (id >= PI_COLSLOT0 && id < PI_COLSLOT0 + 2) g_pSlot = id - PI_COLSLOT0;
+    else if (id == PI_HEX) { if (!g_pHexFocus) PHexStart(); }
+    else if (id == PI_PICKER) PanelPickColor();
+    else if (id == PI_RESETCOL) PanelResetColors();
+    else if (id == PI_SWAPCOL) PanelSwapColors();
+    else if (id == PI_EYE) PanelStartEyedrop();
+    else if (id >= PI_PAL0 && id < PI_PAL0 + 36) PanelApplyColor(kPalette[id - PI_PAL0]);
+    else if (id >= PI_THEME0 && id < PI_THEME0 + kThemeCount) PanelApplyTheme(id - PI_THEME0);
+    else if (id >= PI_RECENT0 && id < PI_RECENT0 + 8) {
+        if (id - PI_RECENT0 < g_pRecentN) PanelApplyColor(g_pRecent[id - PI_RECENT0]);
+    }
+    else if (id >= PI_FSLOT0 && id < PI_FSLOT0 + 2) { g_pFSlot = id - PI_FSLOT0; PFScrollToCurrent(); }
+    else if (id >= PI_FROW0 && id < PI_FROW0 + kFRows) PanelSelectFont(id - PI_FROW0);
+    else if (id == PI_FRESET) PanelResetFonts();
+    else if (id == PI_GOCUSTOM) PanelSetStyle(STYLE_CUSTOM);
+    else if (id == PI_DRAG) PanelToEditor();
+    else if (id == PI_CENTER) PanelCenter();
+    else if (id == PI_RESETSIZE) PanelResetSize();
+    else if (id == PI_COPY) PanelCopy();
+    else if (id == PI_PASTE) PanelPaste();
+    else if (id == PI_SETDEF) PanelSetDefault();
+    else if (id == PI_LOADDEF) PanelLoadDefault();
+    else if (id >= PI_TOG0 && id < PI_TOG0 + 5) PanelToggle(id - PI_TOG0);
+    else if (id >= PI_ACC0 && id < PI_ACC0 + 5) PanelSetAccent(id - PI_ACC0);
+    else if (id == PI_RESTORE) PanelRestore();
+}
+
+static LRESULT CALLBACK PanelProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
+    switch (msg) {
+        case WM_ERASEBKGND:
+            return 1;
+        case WM_MOUSEACTIVATE:
+            return MA_ACTIVATE;
+        case WM_SETCURSOR:
+            if (LOWORD(lp) == HTCLIENT) {
+                LPCWSTR c = g_pHover == PI_TITLE ? IDC_SIZEALL : (g_pHover > PI_TITLE ? IDC_HAND : IDC_ARROW);
+                if (g_pHover == PI_HEX) c = IDC_IBEAM;
+                if (g_pEye) c = IDC_CROSS;
+                SetCursor(LoadCursorW(nullptr, c));
+                return TRUE;
+            }
+            break;
+        case WM_TIMER:
+            if (wp == 1) {  // open animation
+                float a = (float)(GetTickCount64() - g_pAnimT0) / 170.0f;
+                if (a >= 1.0f) {
+                    a = 1.0f;
+                    KillTimer(hwnd, 1);
+                }
+                g_pAnim = a;
+                PaintPanel();
+            } else if (wp == 2) {  // toast expired
+                KillTimer(hwnd, 2);
+                g_pToast.clear();
+                PaintPanel();
+            }
+            return 0;
+        case WM_MOUSEMOVE: {
+            if (g_pEye) {  // eyedropper: preview the color under the cursor
+                PanelEyeMove();
+                PaintPanel();
+                return 0;
+            }
+            if (g_pSlider >= 0 && (wp & MK_LBUTTON)) {
+                PSliderUpdate((short)LOWORD(lp));
+                PaintPanel();
+                return 0;
+            }
+            if (g_pDragging && (wp & MK_LBUTTON)) {
+                POINT c;
+                GetCursorPos(&c);
+                SetWindowPos(hwnd, nullptr, g_pDragWin.x + c.x - g_pDragCur.x, g_pDragWin.y + c.y - g_pDragCur.y, 0, 0,
+                             SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+                return 0;
+            }
+            if (!g_pTracking) {
+                TRACKMOUSEEVENT t = {sizeof(t), TME_LEAVE, hwnd, 0};
+                TrackMouseEvent(&t);
+                g_pTracking = true;
+            }
+            const int id = PanelHit((short)LOWORD(lp), (short)HIWORD(lp));
+            if (id != g_pHover) {
+                g_pHover = id;
+                PaintPanel();
+            }
+            return 0;
+        }
+        case WM_MOUSELEAVE:
+            g_pTracking = false;
+            if (g_pHover != 0) {
+                g_pHover = 0;
+                PaintPanel();
+            }
+            return 0;
+        case WM_MOUSEWHEEL:
+            if (g_pTab == 2 && g_layout.style == STYLE_CUSTOM) {
+                g_pFScroll -= (GET_WHEEL_DELTA_WPARAM(wp) / 120) * 3;
+                PFClamp();
+                PaintPanel();
+            }
+            return 0;
+        case WM_RBUTTONDOWN:
+            if (g_pEye) {
+                PanelEyeEnd(false);
+                PaintPanel();
+            }
+            return 0;
+        case WM_LBUTTONDOWN: {
+            if (g_pEye) {  // eyedropper: this click picks the color
+                PanelEyeEnd(true);
+                PaintPanel();
+                return 0;
+            }
+            const int id = PanelHit((short)LOWORD(lp), (short)HIWORD(lp));
+            g_pPress = id;
+            SetCapture(hwnd);
+            if (id == PI_TITLE) {
+                GetCursorPos(&g_pDragCur);
+                RECT wr;
+                GetWindowRect(hwnd, &wr);
+                g_pDragWin.x = wr.left;
+                g_pDragWin.y = wr.top;
+                g_pDragging = true;
+            } else if ((id >= PI_SLIDER0 && id < PI_SLIDER0 + 4) || (id >= PI_HSV0 && id < PI_HSV0 + 3)) {
+                if (g_pHexFocus) PHexEnd(true);
+                g_pSlider = id >= PI_HSV0 ? 10 + (id - PI_HSV0) : id - PI_SLIDER0;
+                PSliderUpdate((short)LOWORD(lp));
+                PaintPanel();
+            } else {
+                PaintPanel();
+            }
+            return 0;
+        }
+        case WM_LBUTTONUP: {
+            if (g_pSlider >= 10) PRecentAdd(PColorOf(PStyle(), PSlot()));  // finished dragging a color slider
+            const int pressed = g_pPress;
+            const int id = PanelHit((short)LOWORD(lp), (short)HIWORD(lp));
+            if (GetCapture() == hwnd) ReleaseCapture();  // this resets g_pPress / g_pDragging / g_pSlider
+            g_pPress = 0;
+            g_pDragging = false;
+            g_pSlider = -1;
+            if (id != PI_NONE && id == pressed && id != PI_TITLE) PanelClick(id);
+            PaintPanel();  // does nothing if the panel was closed
+            return 0;
+        }
+        case WM_CAPTURECHANGED:
+            if (g_pEye) {  // eyedropper lost the mouse (Alt+Tab, panel closed...): undo the preview
+                g_pEye = false;
+                g_layout.color[PStyle()][PSlot()] = g_pEyeOld;
+                g_pToast.clear();
+                RefreshVisual(true);
+            }
+            g_pDragging = false;
+            g_pSlider = -1;
+            g_pPress = 0;
+            return 0;
+        case WM_KEYDOWN: {
+            const bool ctrl = (GetKeyState(VK_CONTROL) & 0x8000) != 0;
+            const bool shift = (GetKeyState(VK_SHIFT) & 0x8000) != 0;
+            if (g_pEye) {  // eyedropper: only Esc does anything
+                if (wp == VK_ESCAPE) PanelEyeEnd(false);
+                PaintPanel();
+                return 0;
+            }
+            if (g_pHexFocus) {  // typing a hex color: only these keys do anything
+                if (wp == VK_ESCAPE) PHexEnd(false);
+                else if (wp == VK_RETURN) PHexEnd(true);
+                else if (wp == VK_BACK) { if (!g_pHexBuf.empty()) { g_pHexBuf.pop_back(); PHexChanged(); } }
+                else if (wp == 'V' && ctrl) PHexPaste();
+                else if (wp >= VK_NUMPAD0 && wp <= VK_NUMPAD9) PHexAdd((wchar_t)(L'0' + (wp - VK_NUMPAD0)));
+                else if (wp >= '0' && wp <= '9' && !shift && !ctrl) PHexAdd((wchar_t)wp);
+                else if (wp >= 'A' && wp <= 'F' && !ctrl) PHexAdd((wchar_t)wp);
+                PaintPanel();
+                return 0;
+            }
+            if (wp == VK_ESCAPE) ClosePanel(false);
+            else if (wp == VK_RETURN) ClosePanel(true);
+            else if (wp == VK_TAB) PanelSetTab((g_pTab + (shift ? kPanelTabs - 1 : 1)) % kPanelTabs);
+            else if (ctrl && wp == 'C') PanelCopy();
+            else if (ctrl && wp == 'V') PanelPaste();
+            else if (wp >= '1' && wp < (WPARAM)('1' + kStyleCount)) PanelSetStyle((int)(wp - '1'));
+            PaintPanel();
+            return 0;
+        }
+    }
+    return DefWindowProcW(hwnd, msg, wp, lp);
+}
+
+static void OpenPanel() {
+    if (g_panelOpen || g_editing || !g_attachedOnce || !g_ctrl) return;
+    if (!EnsureGraphics()) return;
+
+    if (!g_panel) {
+        g_panel = CreateWindowExW(WS_EX_LAYERED | WS_EX_TOPMOST | WS_EX_TOOLWINDOW, kPanelClass,
+                                  L"DesktopClockPanel", WS_POPUP, 0, 0, 10, 10, nullptr, nullptr,
+                                  GetModuleHandleW(nullptr), nullptr);
+        if (!g_panel) {
+            Wh_Log(L"Failed to create panel window (%lu)", GetLastError());
+            return;
+        }
+    }
+
+    const UINT dpi = GetDpiForWindow((g_clock && IsWindow(g_clock)) ? g_clock : g_panel);
+    g_pk = dpi >= 96 ? dpi / 96.0f : 1.0f;
+
+    RECT cr = {g_layout.x, g_layout.y, g_layout.x + g_layout.w, g_layout.y + g_layout.h};
+    MONITORINFO mi = {sizeof(mi)};
+    GetMonitorInfoW(MonitorFromRect(&cr, MONITOR_DEFAULTTONEAREST), &mi);
+    const int winW = (int)((kPW + 2 * kPS) * g_pk + 0.5f);
+    const int winH = (int)((kPH + 2 * kPS) * g_pk + 0.5f);
+    const int x = mi.rcWork.right - winW - (int)(6 * g_pk);
+    int y = mi.rcWork.top + ((mi.rcWork.bottom - mi.rcWork.top) - winH) / 2;
+    if (y < mi.rcWork.top) y = mi.rcWork.top;
+
+    g_pBackup = g_layout;
+    g_pKey = g_wallKey;
+    g_pTab = 0;
+    g_pSlot = 0;
+    g_pFSlot = 0;
+    g_pFScroll = 0;
+    g_pFonts.clear();  // rebuilt when the Fonts tab opens
+    PRecentLoad();
+    g_pHsvRgb = 0xFFFFFFFFu;
+    g_pEye = false;
+    g_pHexFocus = false;
+    g_pHexBuf.clear();
+    g_pSlider = -1;
+    g_pToast.clear();
+    g_pHover = g_pPress = 0;
+    g_pTracking = false;
+    g_pDragging = false;
+    g_pAnim = 0.0f;
+    g_pAnimT0 = GetTickCount64();
+    g_panelOpen = true;
+
+    SetWindowPos(g_panel, HWND_TOPMOST, x, y, winW, winH, SWP_NOACTIVATE);
+    PaintPanel();
+    ShowWindow(g_panel, SW_SHOW);
+    SetTimer(g_panel, 1, 15, nullptr);
+    SetForegroundWindow(g_panel);
+    SetFocus(g_panel);
+    Wh_Log(L"Panel opened (scale %.2f)", g_pk);
+}
 
 static void Tick() {
     if (g_stop) {
@@ -3168,8 +5136,14 @@ static void Tick() {
         }
     }
 
+    UpdateSpinTimer();
+
     if (g_editing) {
         RefreshVisual(false);  // keep the preview time ticking
+        return;
+    }
+    if (g_panelOpen) {
+        RefreshVisual(false);  // the panel edits the real clock, keep it ticking
         return;
     }
 
@@ -3220,6 +5194,9 @@ static LRESULT CALLBACK CtrlProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                     g_wallPending = false;
                     if (g_attachedOnce && !g_editing) ApplyWallpaper(false);
                 }
+            } else if (wp == TIMER_SPIN) {
+                UpdateSpinTimer();  // stops itself when the style changes
+                if (g_spinOn && (!g_settings.pauseWhenCovered || !DesktopCovered())) End4Spin();
             } else if (wp == TIMER_WPOLL) {  // short fast poll right after the shell announced a change
                 if (g_attachedOnce && !g_editing) CheckWallpaper(false);
                 if (--g_wpollLeft <= 0 || g_wallPending) KillTimer(hwnd, TIMER_WPOLL);
@@ -3228,10 +5205,14 @@ static LRESULT CALLBACK CtrlProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         case WM_HOTKEY:
             if (g_picking) return 0;  // a color dialog is open
             if (wp == HOTKEY_ID) {
+                if (g_panelOpen) return 0;  // close the panel first
                 if (g_editing) ExitEditor(true);
                 else EnterEditor();
             } else if (wp == HOTKEY_DEFAULT_ID && g_attachedOnce) {
-                ApplyDefaultClock();
+                if (!g_panelOpen) ApplyDefaultClock();
+            } else if (wp == HOTKEY_PANEL_ID) {
+                if (g_panelOpen) ClosePanel(true);  // same shortcut again = save and close
+                else if (!g_editing) OpenPanel();
             }
             return 0;
         case WM_SETTINGCHANGE:
@@ -3304,6 +5285,10 @@ static DWORD WINAPI WorkerThread(LPVOID) {
     wc.lpszClassName = kEditorClass;
     RegisterClassW(&wc);
 
+    wc.lpfnWndProc = PanelProc;
+    wc.lpszClassName = kPanelClass;
+    RegisterClassW(&wc);
+
     g_ctrl = CreateWindowExW(WS_EX_TOOLWINDOW, kCtrlClass, L"DesktopClockCtrl", WS_POPUP, 0, 0, 0, 0, nullptr,
                              nullptr, hi, nullptr);
     if (g_ctrl) {
@@ -3318,20 +5303,25 @@ static DWORD WINAPI WorkerThread(LPVOID) {
 
         UnregisterHotKey(g_ctrl, HOTKEY_ID);
         UnregisterHotKey(g_ctrl, HOTKEY_DEFAULT_ID);
+        UnregisterHotKey(g_ctrl, HOTKEY_PANEL_ID);
         KillTimer(g_ctrl, TIMER_TICK);
     } else {
         Wh_Log(L"Failed to create controller window (%lu)", GetLastError());
     }
 
     if (g_editor) DestroyWindow(g_editor);
+    if (g_panel) DestroyWindow(g_panel);
     if (g_clock && IsWindow(g_clock)) DestroyWindow(g_clock);
     if (g_ctrl) DestroyWindow(g_ctrl);
-    g_editor = g_clock = g_ctrl = nullptr;
+    g_editor = g_clock = g_ctrl = g_panel = nullptr;
+    g_panelOpen = false;
 
+    UnregisterClassW(kPanelClass, hi);
     UnregisterClassW(kEditorClass, hi);
     UnregisterClassW(kClockClass, hi);
     UnregisterClassW(kCtrlClass, hi);
 
+    End4Free();
     SafeRelease(g_rt);
     SafeRelease(g_d2d);
     SafeRelease(g_customFonts);

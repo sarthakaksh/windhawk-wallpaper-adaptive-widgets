@@ -1,0 +1,186 @@
+name: Build AI Cutout Pack
+
+on:
+  workflow_dispatch:
+    inputs:
+      model_url:
+        description: URL of the BiRefNet-lite ONNX model
+        required: true
+        default: https://huggingface.co/AssetFurnace/birefnet-lite-onnx/resolve/main/birefnet-lite-1024.onnx
+
+permissions:
+  contents: write
+
+env:
+  TAG: ai-pack-v1
+  ORT_NAME: onnxruntime-win-x64-1.32.0
+  ORT_SHA256: aaa1d04fcf86bd31e84b90bc0cbde80e632bd0720dcc5d8ba05c4fe45c09d127
+  MODEL_SHA256: a97176abb6fe55525b11113bf5bead5a9b5866b2c0d4ac058186cabb86cadfff
+  MODEL_SIZE: "180666557"
+  BIREFNET_LICENSE_URL: https://raw.githubusercontent.com/ZhengPeng7/BiRefNet/f795b9a2a2a864aee77c33c8fe4d51348f720fbf/LICENSE
+
+jobs:
+  pack:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      # actions/checkout v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Stop early if the release already exists
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view $env:TAG --repo $env:GITHUB_REPOSITORY *> $null
+          if ($LASTEXITCODE -eq 0) { throw "Release $env:TAG already exists. Delete it first or change TAG." }
+          $global:LASTEXITCODE = 0
+
+      - name: Download ONNX Runtime
+        shell: pwsh
+        run: |
+          curl.exe -fsSL --retry 3 -o ort.zip "https://github.com/microsoft/onnxruntime/releases/download/v1.32.0/$env:ORT_NAME.zip"
+          if ($LASTEXITCODE) { throw "ONNX Runtime download failed" }
+          $hash = (Get-FileHash ort.zip -Algorithm SHA256).Hash
+          if ($hash -ne $env:ORT_SHA256) { throw "ONNX Runtime SHA-256 mismatch: $hash" }
+          Expand-Archive ort.zip -DestinationPath .
+
+      - name: Download and verify model
+        shell: pwsh
+        env:
+          MODEL_URL: ${{ inputs.model_url }}
+        run: |
+          New-Item -ItemType Directory dist | Out-Null
+          curl.exe -fsSL --retry 3 -o dist\birefnet-lite.onnx "$env:MODEL_URL"
+          if ($LASTEXITCODE) { throw "Model download failed" }
+          $size = (Get-Item dist\birefnet-lite.onnx).Length
+          $hash = (Get-FileHash dist\birefnet-lite.onnx -Algorithm SHA256).Hash
+          if ($size -ne [long]$env:MODEL_SIZE) { throw "Model size mismatch: $size" }
+          if ($hash -ne $env:MODEL_SHA256) { throw "Model SHA-256 mismatch: $hash" }
+
+      - name: Build helper and collect DLLs
+        shell: pwsh
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vs = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (-not $vs) { throw "Visual Studio not found" }
+          cmd /c "`"$vs\VC\Auxiliary\Build\vcvars64.bat`" >nul && set" | ForEach-Object {
+            if ($_ -match '^([^=]+)=(.*)$') { Set-Item -Path "env:$($matches[1])" -Value $matches[2] }
+          }
+
+          New-Item -ItemType Directory obj | Out-Null
+          $ort = Join-Path $PWD $env:ORT_NAME
+          cl /nologo /std:c++17 /EHsc /MD /O2 /W3 /DUNICODE /D_UNICODE /I "$ort\include" ai-helper\cutout-helper.cpp /Fo:obj\ /Fe:dist\cutout-helper.exe /link /LIBPATH:"$ort\lib" /SUBSYSTEM:CONSOLE
+          if ($LASTEXITCODE) { throw "Build failed" }
+          Copy-Item "$ort\lib\onnxruntime.dll" dist\
+
+          # Follow dependencies, including those of the runtime DLLs themselves.
+          $crt = (Get-ChildItem -Directory "$($env:VCToolsRedistDir)x64\Microsoft.VC*.CRT" | Select-Object -First 1).FullName
+          if (-not $crt) { throw "VC++ redist folder not found" }
+          $queue = [System.Collections.Generic.Queue[string]]::new()
+          $queue.Enqueue("dist\cutout-helper.exe")
+          $queue.Enqueue("dist\onnxruntime.dll")
+          while ($queue.Count) {
+            $file = $queue.Dequeue()
+            $output = dumpbin /nologo /dependents $file
+            if ($LASTEXITCODE) { throw "dumpbin failed on $file" }
+            Write-Host ($output -join "`n")
+            foreach ($line in $output) {
+              if ($line -notmatch '^\s+(\S+\.dll)\s*$') { continue }
+              $dll = $matches[1].ToLower()
+              if (Test-Path "dist\$dll") { continue }
+              if (Test-Path "$crt\$dll") {
+                Copy-Item "$crt\$dll" "dist\$dll"
+                $queue.Enqueue("dist\$dll")
+              } elseif ($dll -match '^(msvcp1|vcruntime1|concrt1|vcomp1|vccorlib1)') {
+                throw "$dll is needed but is not in $crt"
+              }
+            }
+          }
+
+      - name: Add licenses and README
+        shell: pwsh
+        run: |
+          curl.exe -fsSL --retry 3 -o dist\LICENSE-BiRefNet.txt "$env:BIREFNET_LICENSE_URL"
+          if ($LASTEXITCODE) { throw "BiRefNet license download failed" }
+          Copy-Item "$env:ORT_NAME\LICENSE" dist\LICENSE-onnxruntime.txt
+          Copy-Item "$env:ORT_NAME\ThirdPartyNotices.txt" dist\ThirdPartyNotices-onnxruntime.txt
+          @'
+          AI CUTOUT PACK for Fast Wallpaper Switcher
+          ==========================================
+
+          HOW TO INSTALL
+
+          1. Find AI-Cutout-Pack.zip. It is usually in your Downloads folder.
+          2. Right-click it. Click "Extract All". Click "Extract".
+          3. A new folder opens. Press Ctrl+A to select everything in it.
+          4. Press Ctrl+C to copy.
+          5. Hold the Windows key and press R. A small box opens.
+          6. Type this in the box and press Enter:
+                 %LOCALAPPDATA%
+          7. Open the folder FastWallpaperSwitcher.
+             If it is not there, make a new folder with exactly that name, then open it.
+          8. Open the folder AI.
+             If it is not there, make a new folder with exactly that name, then open it.
+          9. Press Ctrl+V to paste.
+          10. Done. Open the wallpaper picker, choose a picture, press I.
+
+          IMPORTANT
+          - Put the files straight inside AI, not in another folder inside it.
+          - Do not add, rename or change any file in AI. The mod will refuse to run.
+          - You need a 64-bit Windows 10 or 11 PC with at least 5 GB of free memory.
+          - Everything runs on your PC. Your pictures are not sent anywhere.
+
+          HOW TO REMOVE
+          Delete the AI folder.
+          '@ | Set-Content dist\README.txt -Encoding ascii
+
+      - name: Test that the helper and model work
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Drawing
+          $bmp = [System.Drawing.Bitmap]::new(800, 600)
+          $g = [System.Drawing.Graphics]::FromImage($bmp)
+          $g.Clear([System.Drawing.Color]::SkyBlue)
+          $g.FillEllipse([System.Drawing.Brushes]::DarkRed, 250, 150, 300, 300)
+          $g.Dispose()
+          $in = Join-Path $env:RUNNER_TEMP test.png
+          $out = Join-Path $env:RUNNER_TEMP cut.png
+          $bmp.Save($in, [System.Drawing.Imaging.ImageFormat]::Png)
+          $bmp.Dispose()
+
+          & .\dist\cutout-helper.exe --model "$PWD\dist\birefnet-lite.onnx" --in $in --out $out
+          $code = $LASTEXITCODE
+          Write-Host "Helper exit code: $code"
+          # 8 (no subject) also proves that the model loaded and ran.
+          if ($code -ne 0 -and $code -ne 8) { throw "Helper test failed with exit code $code" }
+          $global:LASTEXITCODE = 0
+
+      - name: Zip and list hashes
+        shell: pwsh
+        run: |
+          $dist = Join-Path $env:GITHUB_WORKSPACE dist
+          $zip = Join-Path $env:GITHUB_WORKSPACE AI-Cutout-Pack.zip
+          if (Get-ChildItem $dist -Directory) { throw "dist must not contain folders" }
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          [System.IO.Compression.ZipFile]::CreateFromDirectory($dist, $zip, [System.IO.Compression.CompressionLevel]::Optimal, $false)
+
+          $files = @(Get-ChildItem $dist -File | Where-Object Extension -in '.exe', '.dll', '.onnx' | Sort-Object Name)
+          $files += Get-Item $zip
+          $lines = foreach ($f in $files) {
+            "{0}  {1}  {2}" -f (Get-FileHash $f.FullName -Algorithm SHA256).Hash.ToLower(), $f.Length, $f.Name
+          }
+          $report = @('SHA-256  size  name', '```') + $lines + '```'
+          $report | ForEach-Object { Write-Host $_ }
+          $report | Set-Content notes.md -Encoding utf8
+          $report | Add-Content $env:GITHUB_STEP_SUMMARY -Encoding utf8
+
+      - name: Publish release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create $env:TAG AI-Cutout-Pack.zip --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title "AI Cutout Pack v1" --notes-file notes.md --latest=false
+          if ($LASTEXITCODE) { throw "Release failed" }
