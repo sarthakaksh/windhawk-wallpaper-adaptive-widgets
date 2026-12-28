@@ -370,6 +370,11 @@ folder. You can now delete the ZIP from Downloads.
 4. When it says the cutout is ready, open the picker and press `Enter` on that
    picture to see it.
 
+On battery, the mod asks before starting a new cutout. Choose **Yes** to
+run it once or **No** to skip it. Change **AI cutouts - on battery** in
+settings to always allow or skip generation on battery. Saved cutouts work
+on either power source. Unplugging does not interrupt a running job.
+
 You do this once per picture. The mod remembers it.
 
 It works only on normal pictures (PNG, JPG, BMP, WebP) in **Images** mode and
@@ -669,6 +674,13 @@ Screenshots, sample wallpapers, subject cutouts and companion mods are all there
   - "360": One turn (360°)
   - "540": One and a half turns (540°)
   - "720": Two turns (720°)
+- aiOnBattery: ask
+  $name: AI cutouts - on battery
+  $description: Applies when pressing I would start a new CPU-intensive cutout job. Saved cutouts are always available.
+  $options:
+  - ask: Ask before generating
+  - skip: Skip generation on battery
+  - allow: Generate without asking
 - inkDuration: 2400
   $name: Ink transition length, with subject (ms)
   $description: Used by the Ink transition when the wallpaper has a subject (it has three phases, so it needs longer). Still 0 = no transition if the length above is 0.
@@ -1229,12 +1241,15 @@ struct WhConfig {
     int cacheDays = 3;
 };
 
+enum class AiBatteryMode { Ask, Skip, Allow };
+
 struct Config {
     std::wstring folder;
     int transition = 1;  // Circle
     int weTransition = 12;  // Wallpaper Engine mode's own transition (12 = None)
     int pickerStyle = 0;  // 0 strip, 1 fan
     int durationMs = 700;
+    AiBatteryMode aiOnBattery = AiBatteryMode::Ask;
     int inkMs = 2400;
     int inkDropsMs = 1800;
     int slashMs = 1200;
@@ -1643,6 +1658,10 @@ void LoadConfig() {
                                                  : 0;
     }
     g_cfg.durationMs = std::clamp(Wh_GetIntSetting(L"duration"), 0, 5000);
+    const auto aiBattery = GetSettingString(L"aiOnBattery");
+    g_cfg.aiOnBattery = aiBattery == L"allow" ? AiBatteryMode::Allow
+                      : aiBattery == L"skip"  ? AiBatteryMode::Skip
+                                              : AiBatteryMode::Ask;
     g_cfg.inkMs = std::clamp(Wh_GetIntSetting(L"inkDuration"), 300, 10000);
     g_cfg.inkDropsMs =
         std::clamp(Wh_GetIntSetting(L"inkDropsDuration"), 300, 10000);
@@ -12091,6 +12110,24 @@ void AiLink() {
     }
 }
 
+// Check once per new job. Keep the original behaviour for unknown power status.
+bool AiCanStartOnBattery() {
+    SYSTEM_POWER_STATUS power{};
+    if (g_cfg.aiOnBattery == AiBatteryMode::Allow ||
+        !GetSystemPowerStatus(&power) || power.ACLineStatus != 0) {
+        return true;
+    }
+    if (g_cfg.aiOnBattery == AiBatteryMode::Skip) {
+        AiBox(L"Cutout generation is disabled on battery. Plug in and press I "
+              L"again, or change AI cutouts - on battery in settings.",
+              MB_OK | MB_ICONINFORMATION);
+        return false;
+    }
+    return AiBox(L"Making a cutout can use a lot of CPU power.\n\n"
+                 L"Generate this cutout on battery?",
+                 MB_YESNOCANCEL | MB_ICONQUESTION | MB_DEFBUTTON2) == IDYES;
+}
+
 // Main thread, pack verified, g_aiBusy is true.
 void AiMake() {
     const std::wstring cutouts = AiFolder(L"Cutouts");
@@ -12116,6 +12153,11 @@ void AiMake() {
     ULONGLONG size = 0;
     if (AiFileSize(g_aiOut, &size) && size) {
         AiLink();  // made earlier: no need to run the model
+        AiFinish();
+        return;
+    }
+
+    if (!AiCanStartOnBattery()) {
         AiFinish();
         return;
     }
