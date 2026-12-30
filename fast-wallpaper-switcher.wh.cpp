@@ -3,12 +3,12 @@
 // @name            Fast Wallpaper Switcher
 // @description     Browse your pictures, videos, Wallpaper Engine and Wallhaven wallpapers in an animated picker with 14 layouts, and switch with 14 transitions like Ink, Burn, Freeze and Dust. Hotkeys and per-wallpaper subject cutouts.
 // @homepage        https://github.com/sarthakaksh/windhawk-wallpaper-adaptive-widgets
-// @version         1.4.5
+// @version         1.4.9
 // @author          sarthakaksh
 // @github          https://github.com/sarthakaksh
 // @include         windhawk.exe
 // @license         GPL-3.0
-// @compilerOptions -ld2d1 -ldwrite -lwindowscodecs -lole32 -lshell32 -lshlwapi -ldwmapi -lgdi32 -luser32 -luuid -loleaut32 -lmfplat -lmfreadwrite -lmfuuid -ladvapi32 -lwinhttp -ld3d11 -ldxgi -lbcrypt
+// @compilerOptions -ld2d1 -ldwrite -lwindowscodecs -lole32 -lshell32 -lshlwapi -ldwmapi -lgdi32 -luser32 -luuid -loleaut32 -lmfplat -lmfreadwrite -lmfuuid -ladvapi32 -lwinhttp -ld3d11 -ldxgi
 // ==/WindhawkMod==
 
 // ==WindhawkModReadme==
@@ -113,7 +113,7 @@ center is big: that's the preview.
 | U / Delete                       | set / forget the subject cutout        |
 |                                  | (Ink / Dust / Anime / Breathe)         |
 | I / Shift+I                      | AI cutout (optional): make one /       |
-|                                  | remove the AI pack or AI cutouts       |
+|                                  | delete all AI cutouts                  |
 | R / B / G                        | Wallhaven: next batch / previous batch |
 |                                  | / downloaded pictures                  |
 | L                                | Wallhaven: find pictures like this one |
@@ -329,57 +329,61 @@ GitHub repo.
 ## 🤖 AI Subject Cutout (Optional)
 
 A **cutout** is the main thing in your picture (a person, a character, a car)
-cut out from the background. With it, the **Ink, Dust, Anime and Breathe**
-transitions look much cooler. The mod can make it for you with one key: `I`.
+without the background. The **Ink, Dust, Anime and Breathe** transitions look
+much cooler with one.
 
-You don't have to use this. If you never press `I`, nothing extra happens.
+**You don't have to use this.** Everything else works without it.
 
-### ✅ Check your PC first
+### ⚠️ Read this first
 
-Open Windows **Settings > System > About**. You need:
-- **Installed RAM:** 8 GB or more
-- **System type:** 64-bit
+- To make cutouts, you need a **helper**: a separate program (`.exe`).
+- The helper is **not part of this mod**. The mod does not include it or
+  download it.
+- A program can do anything on your PC that you can. **Run a helper only if you
+  trust it.** You use it at your own risk.
+- If you are a child, ask a grown-up before you download it.
 
-### 📥 Set it up (only one time)
+### 📥 Set up my helper (one time)
 
-1. Press `Ctrl+Alt+Shift+W` to open the picker.
-2. Press `I`. A message appears. Click **OK**.
-3. A folder and a web page open. Click **OK** only after you finish step 7.
-4. On the web page, find **Assets** and click **AI-Cutout-Pack.zip**. It is
-   about 164 MB, so wait until the download finishes.
-5. Open your **Downloads** folder and double-click **AI-Cutout-Pack.zip**.
-6. Press `Ctrl+A` (select all), then `Ctrl+C` (copy).
-7. Go to the folder from step 3 (its name is **AI**) and press `Ctrl+V`
-   (paste). Wait until copying finishes.
-8. Close the message, open the picker and press `I` again.
+This is one helper you can use. You need **64-bit Windows** and **8 GB of RAM**
+or more. To check, open **Settings > System > About**.
 
-You should see 11 files directly in the **AI** folder, not inside another
-folder. You can now delete the ZIP from Downloads.
+1. Open the
+   [download page](https://github.com/sarthakaksh/windhawk-wallpaper-adaptive-widgets/releases/tag/ai-pack-v2).
+2. Click **AI-Cutout-Pack.zip** and wait for the download to finish (about
+   164 MB).
+3. Open your **Downloads** folder. **Right-click** the ZIP, click
+   **Extract All**, then click **Extract**.
+4. A new folder opens. You can move this folder to any place you like. Keep all
+   its files together.
+5. **Right-click** `cutout-helper.exe` (it may show as just `cutout-helper`,
+   type "Application") and click **Copy as path**. On Windows 10, hold `Shift`
+   while you right-click.
+6. Open Windhawk, open this mod, and click **Settings**.
+7. Click the box **AI cutout helper (path to .exe)** and press `Ctrl+V`.
+8. Click **Save settings**.
 
-[Open the download page](https://github.com/sarthakaksh/windhawk-wallpaper-adaptive-widgets/releases/tag/ai-pack-v1)
-
-**Lost the folder?** Press `Win+R`, paste this and press `Enter`:
-
-    %LOCALAPPDATA%\FastWallpaperSwitcher\AI
+If you move the folder later, do steps 5 to 8 again.
 
 ### ✂️ Make a cutout
 
-1. Open the picker and go to the picture you like.
-2. Press `T` until it says **Ink**, **Dust**, **Anime** or **Breathe**.
-3. Press `I` and wait. Click **Cancel** if you want to stop.
-4. When it says the cutout is ready, open the picker and press `Enter` on that
-   picture to see it.
+1. Press `Ctrl+Alt+Shift+W` to open the picker.
+2. Go to the picture you like.
+3. Press `T` until it says **Ink**, **Dust**, **Anime** or **Breathe**.
+4. Press `I` and wait. Click **Cancel** if you want to stop.
+5. When it says the cutout is ready, open the picker and press `Enter` on that
+   picture.
+
+You do this once per picture. The mod remembers it.
 
 On battery, the mod asks before starting a new cutout. Choose **Yes** to
 run it once or **No** to skip it. Change **AI cutouts - on battery** in
 settings to always allow or skip generation on battery. Saved cutouts work
 on either power source. Unplugging does not interrupt a running job.
 
-You do this once per picture. The mod remembers it.
-
-It works only on normal pictures (PNG, JPG, BMP, WebP) in **Images** mode and
-on downloaded **Wallhaven** pictures. It does not work on videos, GIFs,
-Wallpaper Engine or the all-favorites list.
+It works on still pictures (PNG, JPG, BMP, WebP) in **Images** mode and on
+downloaded **Wallhaven** pictures. It does not work on videos, GIFs, Wallpaper
+Engine or the all-favorites list.
 
 ### 📂 Where are my cutouts?
 
@@ -387,44 +391,54 @@ Press `Win+R`, paste this and press `Enter`:
 
     %LOCALAPPDATA%\FastWallpaperSwitcher\Cutouts
 
-The files have names made of random-looking letters and numbers. That is
-normal. Don't put your own pictures in this folder, because they can get
-deleted.
+The names look like random letters and numbers. That is normal. Don't put your
+own pictures in this folder, because `Shift+I` deletes every `.png` in it.
 
 ### 🗑️ How to delete
 
-**One cutout:** open the picker, go to that picture, make sure the transition
-is Ink, Dust, Anime or Breathe, and press `Delete`.
+- **One cutout:** go to that picture in the picker, choose Ink, Dust, Anime or
+  Breathe, and press `Delete`. The picture forgets its cutout. The cutout file
+  is deleted only if it is in the Cutouts folder above.
+- **All AI cutouts:** press `Shift+I` in the picker and click **Yes**.
+- **The helper:** the mod never deletes it. Delete its folder **by hand**, then
+  empty the path box in the settings and save.
 
-**The AI model and/or all cutouts:** open the picker and press `Shift+I`
-(hold `Shift`, then press `I`). It asks you two things:
-
-| Question | If you click Yes |
-|---|---|
-| Delete the AI pack? | Removes the downloaded AI files and frees about 193 MB |
-| Delete AI cutouts? | Removes the cutouts the AI made |
-
-Click **No** to keep that one. **Cancel** on the first question deletes nothing.
-
-Removing the mod does **not** delete these files, so press `Shift+I` first.
+Removing the mod does **not** delete your cutouts or the helper. Press
+`Shift+I` before you remove the mod.
 
 ### ❓ Something wrong?
 
 | Problem | What to do |
 |---|---|
-| It shows the setup message again | The files are not in the **AI** folder. Do steps 5 to 7 again. |
-| It says the pack has a problem | Press `Shift+I`, delete the AI pack, and set it up again. |
-| It says there is not enough memory | Close other programs and try again. |
-| It says no clear subject was found | Try a picture with one clear main thing. |
-| The helper could not be started | Your antivirus may be blocking it. |
+| "AI cutout is optional" | The path box is empty. Do the setup steps. |
+| "The path is not valid" | Copy the path of `cutout-helper.exe` again and save. |
+| "Could not be started" | Your antivirus may be blocking the helper. |
+| "Could not load its model" | Extract the ZIP again and keep all files together. |
+| "Not enough free memory" | Close other programs. My helper needs about 5 GB free. |
+| "No clear subject was found" | Try a picture with one clear main thing. |
 
-### 🔒 Safety
+### 🛠️ Use your own helper
 
-The mod never downloads anything by itself. You download the pack yourself. The
-AI runs on your PC and your pictures are not uploaded. The mod runs the pack's
-program, `cutout-helper.exe`, only if all files are exactly the original ones
-and there is no other `.exe` or `.dll` in the folder. The pack uses the
-BiRefNet-lite model and ONNX Runtime, and their license files are inside.
+The mod runs your program like this, from the program's own folder:
+
+    helper.exe --in <picture> --out <png>
+
+- Paths may contain spaces and non-English characters.
+- The helper finds its own model.
+- It writes `<png>.part` first, then renames it to `<png>`.
+- The output must be a transparent PNG, the same size as the picture.
+- The mod stops it after 5 minutes.
+
+| Exit code | Meaning |
+|---|---|
+| 0 | OK |
+| 2 | Bad arguments |
+| 3 | Cannot read the picture |
+| 4 | Model failed to load |
+| 5 | Not enough memory |
+| 6 | Processing failed |
+| 7 | Cannot save |
+| 8 | No subject found |
 
 ## 🔍 Search
 
@@ -513,7 +527,8 @@ PowerShell one-liner:
   (video stills, Wallhaven thumbnails, the colour index) in its own Windhawk
   storage folder, which is removed with the mod. Outside it, the mod writes
   your Wallhaven downloads, into the folder you chose, and, if you use AI
-  cutout, files in `%LOCALAPPDATA%\FastWallpaperSwitcher`. The caches are
+  cutout, cutout pictures in
+  `%LOCALAPPDATA%\FastWallpaperSwitcher\Cutouts`. The caches are
   shared by all Windows accounts on the PC (they hold only pictures and public
   Wallhaven results, never your API key).
 - **It controls Wallpaper Engine.** In Wallpaper Engine mode the mod starts
@@ -952,6 +967,9 @@ Screenshots, sample wallpapers, subject cutouts and companion mods are all there
 - videoFreeAfter: 30
   $name: Video - free CPU and RAM after paused (seconds)
   $description: "After the video has been paused this long, the video engine and the GPU device are released completely (the desktop shows a still of the video). It comes back by itself when the pause ends, after about a second. 0 = never release, only pause."
+- aiHelperPath: ""
+  $name: AI cutout helper (path to .exe)
+  $description: "Optional. Full path of an AI cutout helper .exe that you choose. The helper is not part of this mod, and the mod does not download it. You run it at your own risk. Empty (default) = not set."
 */
 // ==/WindhawkModSettings==
 
@@ -964,7 +982,6 @@ Screenshots, sample wallpapers, subject cutouts and companion mods are all there
 #include <shlobj.h>
 #include <shobjidl.h>
 #include <shlwapi.h>
-#include <bcrypt.h>
 #include <wrl/client.h>
 #include <tlhelp32.h>
 #include <winhttp.h>
@@ -1049,7 +1066,6 @@ constexpr UINT WM_APP_WHSCAN = WM_APP + 9;   // a Wallhaven search finished
 constexpr UINT WM_APP_WHAPPLY = WM_APP + 10; // a Wallhaven picture was downloaded
 constexpr UINT WM_APP_WHNEXT = WM_APP + 11;  // load the next Wallhaven batch
 constexpr UINT WM_APP_AI = WM_APP + 20;      // I / Shift+I (wParam 1 = remove)
-constexpr UINT WM_APP_AICHECKED = WM_APP + 21;  // the AI pack check finished
 constexpr UINT WM_APP_AIDONE = WM_APP + 22;     // the cutout helper finished
 // A Wallpaper Engine wallpaper keeps the finished picture on screen at least
 // this long, so the live scene has time to load underneath.
@@ -11573,43 +11589,7 @@ std::wstring InkSubjectFor(const std::wstring& wallpaper) {
 // ===== AI CUTOUT =====
 void WePlayAfterPicker(int monitor);
 
-struct AiFile {
-    PCWSTR name;
-    ULONGLONG size;
-    PCSTR sha;
-};
-
-const AiFile kAiFiles[] = {
-    {L"birefnet-lite.onnx", 180666557,
-     "a97176abb6fe55525b11113bf5bead5a9b5866b2c0d4ac058186cabb86cadfff"},
-    {L"cutout-helper.exe", 33280,
-     "1f7ca923f6e8db9e87587660934670607caaa0135c640bd92047604bc765f1c6"},
-    {L"LICENSE-BiRefNet.txt", 1066,
-     "92a7089e0915fc32bc40067560b398f1e6a7a5958abd7d04eda393629a5acefb"},
-    {L"LICENSE-onnxruntime.txt", 1094,
-     "c250d6278f0b47a6439fb7592b08b58a55eb9f535aa49a1db63211c3f982b674"},
-    {L"msvcp140_1.dll", 35952,
-     "bfad5aef4c63a669e3c140655cdfdf395b6c979b400a447bd5dcb65ed8826c3d"},
-    {L"msvcp140.dll", 557728,
-     "0f885b509a685d2bbfa652fed26b5fb31d88fbdab0a978c641d1c7b8aa460aa9"},
-    {L"onnxruntime.dll", 20602168,
-     "348c3d29d6995eee37e3451825eaddb7ea7400be3afda6ca2286b12bc775f042"},
-    {L"README.txt", 1110,
-     "b8d6273b1796e00cd179756298bf034c714345e1ce38348c3893be74c2d370ad"},
-    {L"ThirdPartyNotices-onnxruntime.txt", 341120,
-     "bf8073fd6a112ac2a656bb60799652127e881689e51d37ad20df446cd5188b2d"},
-    {L"vcruntime140_1.dll", 49792,
-     "1f2d41c4aa5db0bc33ebf7b66d72943a817d7ce6cbe880502a9403823633093f"},
-    {L"vcruntime140.dll", 124544,
-     "d5e4d9a3e835fa679450145d6a7d94e36573a509317111904d9b3712c30d9066"},
-};
-
 const PCWSTR kAiTitle = L"AI cutout";
-const PCWSTR kAiUrl =
-    L"https://github.com/sarthakaksh/windhawk-wallpaper-adaptive-widgets/"
-    L"releases/tag/ai-pack-v1";
-
-enum class AiState { NotInstalled, Bad, Ready };
 
 bool g_aiBusy = false;  // (main thread only)
 
@@ -11627,17 +11607,15 @@ BOOL UserSetString(PCWSTR name, PCWSTR value);
 std::wstring g_aiSelected;
 std::wstring g_aiRefusal;
 // Set by the main thread before the worker starts; not changed while it runs.
+std::wstring g_aiHelper;
 std::wstring g_aiPicture;
 std::wstring g_aiOut;
 std::wstring g_aiPrevious;  // the cutout linked when the run started
 
-enum class AiRun { Exited, BadPack, NoStart, Timeout, Stopped, Cancelled };
+enum class AiRun { Exited, NoStart, Timeout, Stopped, Cancelled };
 // Written by the worker before it posts.
-AiRun g_aiRun = AiRun::BadPack;
+AiRun g_aiRun = AiRun::NoStart;
 DWORD g_aiCode = 0;  // exit code, or a Windows error for NoStart
-// Written by the worker before it posts, read by the main thread after.
-AiState g_aiState = AiState::NotInstalled;
-std::wstring g_aiProblem;
 
 std::wstring AiFolder(PCWSTR sub) {
     WCHAR base[MAX_PATH];
@@ -11656,6 +11634,60 @@ bool AiFileSize(const std::wstring& path, ULONGLONG* size) {
     }
     *size = ((ULONGLONG)d.nFileSizeHigh << 32) | d.nFileSizeLow;
     return true;
+}
+
+// The user's helper from the settings: a full path to an existing .exe, or
+// empty. Reads the setting only when called.
+// "entered" gets the trimmed, unquoted setting, even if it is not valid.
+std::wstring AiHelperPath(std::wstring* entered = nullptr) {
+    PCWSTR setting = Wh_GetStringSetting(L"aiHelperPath");
+    std::wstring path = setting;
+    Wh_FreeStringSetting(setting);
+
+    auto trim = [](std::wstring& s) {
+        const size_t first = s.find_first_not_of(L" \t\r\n");
+        if (first == std::wstring::npos) {
+            s.clear();
+            return;
+        }
+        s = s.substr(first, s.find_last_not_of(L" \t\r\n") - first + 1);
+    };
+    trim(path);
+    if (path.size() >= 2 && path.front() == L'"' && path.back() == L'"') {
+        path = path.substr(1, path.size() - 2);
+        trim(path);
+    }
+    if (entered) {
+        *entered = path;
+    }
+    if (path.empty()) {
+        return L"";
+    }
+
+    const DWORD need = ExpandEnvironmentStringsW(path.c_str(), nullptr, 0);
+    if (!need) {
+        return L"";
+    }
+    std::wstring full(need, L'\0');
+    const DWORD got = ExpandEnvironmentStringsW(path.c_str(), &full[0], need);
+    if (!got || got > need) {
+        return L"";
+    }
+    full.resize(got - 1);  // got counts the terminating null
+
+    // "C:\..." or "\\server\share\...". Not "\folder" or "C:file".
+    auto isSlash = [](WCHAR c) { return c == L'\\' || c == L'/'; };
+    const bool drive = full.size() >= 3 && iswalpha(full[0]) &&
+                       full[1] == L':' && isSlash(full[2]);
+    const bool unc =
+        full.size() >= 3 && full[0] == L'\\' && full[1] == L'\\';
+    ULONGLONG size = 0;
+    if ((!drive && !unc) ||
+        _wcsicmp(PathFindExtensionW(full.c_str()), L".exe") != 0 ||
+        !AiFileSize(full, &size)) {  // false for folders and missing files
+        return L"";
+    }
+    return full;
 }
 
 // Names of the files (not folders) directly in the folder with this extension.
@@ -11677,113 +11709,6 @@ std::vector<std::wstring> AiListFiles(const std::wstring& folder, PCWSTR ext) {
     } while (FindNextFileW(find, &fd));
     FindClose(find);
     return names;
-}
-
-bool AiSha256Matches(const std::wstring& path, PCSTR expected) {
-    HANDLE file = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ,
-                              nullptr, OPEN_EXISTING,
-                              FILE_FLAG_SEQUENTIAL_SCAN, nullptr);
-    if (file == INVALID_HANDLE_VALUE) {
-        return false;
-    }
-    BCRYPT_ALG_HANDLE alg = nullptr;
-    BCRYPT_HASH_HANDLE hash = nullptr;
-    bool ok = BCryptOpenAlgorithmProvider(&alg, BCRYPT_SHA256_ALGORITHM,
-                                          nullptr, 0) >= 0 &&
-              BCryptCreateHash(alg, &hash, nullptr, 0, nullptr, 0, 0) >= 0;
-
-    std::vector<BYTE> buffer(1 << 20);
-    while (ok) {
-        if (AiStopRequested()) {
-            ok = false;
-            break;
-        }
-        DWORD read = 0;
-        if (!ReadFile(file, buffer.data(), (DWORD)buffer.size(), &read,
-                      nullptr)) {
-            ok = false;
-            break;
-        }
-        if (!read) {
-            break;
-        }
-        ok = BCryptHashData(hash, buffer.data(), read, 0) >= 0;
-    }
-
-    BYTE digest[32];
-    if (ok) {
-        ok = BCryptFinishHash(hash, digest, sizeof(digest), 0) >= 0;
-    }
-    if (ok) {
-        char hex[65] = {};
-        for (int i = 0; i < 32; i++) {
-            hex[i * 2] = "0123456789abcdef"[digest[i] >> 4];
-            hex[i * 2 + 1] = "0123456789abcdef"[digest[i] & 15];
-        }
-        ok = strcmp(hex, expected) == 0;
-    }
-
-    if (hash) {
-        BCryptDestroyHash(hash);
-    }
-    if (alg) {
-        BCryptCloseAlgorithmProvider(alg, 0);
-    }
-    CloseHandle(file);
-    return ok;
-}
-
-bool AiIsPackFile(const std::wstring& name) {
-    for (const AiFile& f : kAiFiles) {
-        if (_wcsicmp(name.c_str(), f.name) == 0) {
-            return true;
-        }
-    }
-    return false;
-}
-
-// Runs on the worker thread.
-void AiCheck() {
-    g_aiProblem.clear();
-    const std::wstring folder = AiFolder(L"AI");
-    if (folder.empty()) {
-        g_aiState = AiState::Bad;
-        g_aiProblem = L"The Local AppData folder could not be found.";
-        return;
-    }
-
-    int present = 0;
-    std::wstring problems;
-    for (const AiFile& f : kAiFiles) {
-        ULONGLONG size = 0;
-        if (!AiFileSize(folder + L"\\" + f.name, &size)) {
-            problems += std::wstring(L"Missing: ") + f.name + L"\n";
-            continue;
-        }
-        present++;
-        if (size != f.size) {
-            problems += std::wstring(L"Damaged or wrong: ") + f.name + L"\n";
-        }
-    }
-
-    bool extra = false;
-    for (PCWSTR ext : {L".exe", L".dll"}) {
-        for (const std::wstring& name : AiListFiles(folder, ext)) {
-            if (!AiIsPackFile(name)) {
-                problems += L"Unexpected program file: " + name + L"\n";
-                extra = true;
-            }
-        }
-    }
-
-    if (!present && !extra) {
-        g_aiState = AiState::NotInstalled;
-        return;
-    }
-
-    // The SHA-256 check runs in AiRunThread, right before the helper starts.
-    g_aiProblem = problems;
-    g_aiState = problems.empty() ? AiState::Ready : AiState::Bad;
 }
 
 // Every box uses a button set with Cancel, so WM_CLOSE can close it.
@@ -11817,57 +11742,6 @@ void AiFinish() {
     WePlayAfterPicker(g_dialogMonitor);
 }
 
-DWORD WINAPI AiCheckThread(LPVOID) {
-    AiCheck();
-    if (!g_unloading) {
-        PostMessage(g_hwnd, WM_APP_AICHECKED, 0, 0);
-    }
-    g_threads--;
-    return 0;
-}
-
-void AiStartCheck() {
-    if (g_aiBusy) {
-        return;
-    }
-    g_aiBusy = true;
-    g_threads++;
-    HANDLE thread =
-        CreateThread(nullptr, 0, AiCheckThread, nullptr, 0, nullptr);
-    if (!thread) {
-        g_threads--;
-        AiFinish();
-        return;
-    }
-    CloseHandle(thread);
-}
-
-void AiShowSetup() {
-    if (AiBox(L"AI cutout finds the subject of a wallpaper for you, on your "
-              L"own PC.\n\n"
-              L"It needs a one-time download of about 164 MB, and a 64-bit PC "
-              L"with 8 GB RAM or more.\n\n"
-              L"The mod downloads nothing. You download the pack yourself in "
-              L"your browser.\n\n"
-              L"Press OK to open the download page and the folder for it.",
-              MB_OKCANCEL | MB_ICONINFORMATION) != IDOK) {
-        return;
-    }
-    const std::wstring folder = AiFolder(L"AI");
-    if (folder.empty()) {
-        return;
-    }
-    SHCreateDirectoryExW(nullptr, folder.c_str(), nullptr);
-    ShellExecuteW(nullptr, L"open", folder.c_str(), nullptr, nullptr,
-                  SW_SHOWNORMAL);
-    ShellExecuteW(nullptr, L"open", kAiUrl, nullptr, nullptr, SW_SHOWNORMAL);
-    AiBox(L"1. On the web page, click AI-Cutout-Pack.zip.\n\n"
-          L"2. Unzip it into the folder that just opened. The files must be "
-          L"directly in it, not in a subfolder.\n\n"
-          L"3. Close this box, then press I in the picker again.\n\n" +
-              folder,
-          MB_OKCANCEL | MB_ICONINFORMATION);
-}
 
 void AiDialogDone() {
     g_dialogPending = false;
@@ -11934,13 +11808,13 @@ std::wstring AiQuote(const std::wstring& arg) {
     return out;
 }
 
-// Worker thread. The pack files are already verified and held open.
-void AiLaunch(const std::wstring& folder) {
-    const std::wstring exe = folder + L"\\cutout-helper.exe";
+// Worker thread. Runs the user's helper in its own folder.
+void AiLaunch() {
+    const std::wstring exe = g_aiHelper;
+    const std::wstring folder = exe.substr(0, exe.find_last_of(L"\\/") + 1);
     const std::wstring part = g_aiOut + L".part";
-    std::wstring cmd = AiQuote(exe) + L" --model " +
-                       AiQuote(folder + L"\\birefnet-lite.onnx") + L" --in " +
-                       AiQuote(g_aiPicture) + L" --out " + AiQuote(g_aiOut);
+    std::wstring cmd = AiQuote(exe) + L" --in " + AiQuote(g_aiPicture) +
+                       L" --out " + AiQuote(g_aiOut);
 
     g_aiRun = AiRun::NoStart;
     HANDLE job = CreateJobObjectW(nullptr, nullptr);
@@ -11999,6 +11873,8 @@ void AiLaunch(const std::wstring& folder) {
     CloseHandle(job);
     if (g_aiRun != AiRun::Exited || g_aiCode != 0) {
         DeleteFileW(part.c_str());
+        // There was no finished cutout before this run, so this is safe.
+        DeleteFileW(g_aiOut.c_str());
     }
 }
 
@@ -12012,7 +11888,7 @@ void AiOpenProgress() {
     }
     g_aiProgress->SetTitle(kAiTitle);
     g_aiProgress->SetCancelMsg(L"Cancelling...", nullptr);
-    g_aiProgress->SetLine(1, L"Checking the AI pack...", FALSE, nullptr);
+    g_aiProgress->SetLine(1, L"Finding the subject...", FALSE, nullptr);
     g_aiProgress->SetLine(2, PathFindFileNameW(g_aiPicture.c_str()), TRUE,
                           nullptr);
     g_aiProgress->StartProgressDialog(
@@ -12030,52 +11906,13 @@ void AiCloseProgress() {
 }
 
 DWORD WINAPI AiRunThread(LPVOID) {
-    g_aiRun = AiRun::BadPack;
+    g_aiRun = AiRun::NoStart;
     g_aiCode = 0;
-    g_aiProblem.clear();
     const HRESULT com = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     AiOpenProgress();
 
-    const std::wstring folder = AiFolder(L"AI");
-    std::vector<HANDLE> locks;  // nobody can change the files while these exist
-    bool good = !folder.empty();
-    for (const AiFile& f : kAiFiles) {
-        if (!good || AiStopRequested()) {
-            break;
-        }
-        const std::wstring path = folder + L"\\" + f.name;
-        HANDLE lock =
-            CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr,
-                        OPEN_EXISTING, 0, nullptr);
-        if (lock != INVALID_HANDLE_VALUE) {
-            locks.push_back(lock);
-            good = AiSha256Matches(path, f.sha);
-        } else {
-            good = false;
-        }
-        if (!good) {
-            g_aiProblem = std::wstring(L"Damaged or unreadable: ") + f.name +
-                          L"\n";
-        }
-    }
-    for (PCWSTR ext : {L".exe", L".dll"}) {
-        for (const std::wstring& name : AiListFiles(folder, ext)) {
-            if (!AiIsPackFile(name)) {
-                g_aiProblem += L"Unexpected program file: " + name + L"\n";
-                good = false;
-            }
-        }
-    }
-
-    if (good && !AiStopRequested()) {
-        if (g_aiProgress) {
-            g_aiProgress->SetLine(1, L"Finding the subject...", FALSE,
-                                  nullptr);
-        }
-        AiLaunch(folder);
-    }
-    for (HANDLE lock : locks) {
-        CloseHandle(lock);
+    if (!AiStopRequested()) {
+        AiLaunch();
     }
     if (!g_unloading && AiStopRequested()) {
         g_aiRun = AiRun::Cancelled;
@@ -12128,7 +11965,7 @@ bool AiCanStartOnBattery() {
                  MB_YESNOCANCEL | MB_ICONQUESTION | MB_DEFBUTTON2) == IDYES;
 }
 
-// Main thread, pack verified, g_aiBusy is true.
+// Main thread, helper path checked, g_aiBusy is true.
 void AiMake() {
     const std::wstring cutouts = AiFolder(L"Cutouts");
     const std::wstring name = AiCutoutName(g_aiPicture);
@@ -12177,14 +12014,10 @@ void AiMake() {
 }
 
 std::wstring AiRunError() {
-    if (g_aiRun == AiRun::BadPack) {
-        return L"The AI pack has a problem:\n\n" + g_aiProblem +
-               L"\nDownload AI-Cutout-Pack.zip again and unzip it into:\n" +
-               AiFolder(L"AI");
-    }
     if (g_aiRun == AiRun::NoStart) {
-        return L"The helper could not be started. It needs 64-bit Windows, and "
-               L"antivirus software can block it. Windows error " +
+        return L"The helper could not be started:\n\n" + g_aiHelper +
+               L"\n\nCheck that it works on this PC and that antivirus software "
+               L"is not blocking it. Windows error " +
                std::to_wstring(g_aiCode) + L".";
     }
     if (g_aiRun == AiRun::Timeout) {
@@ -12197,13 +12030,13 @@ std::wstring AiRunError() {
         case 0:
             return L"The helper finished, but no cutout file was found.";
         case 2:
-            return L"The helper did not understand the request. Update the mod "
-                   L"and the AI pack.";
+            return L"The helper did not understand the request. Check that it "
+                   L"supports the command line in the mod's readme.";
         case 3:
             return L"This picture could not be read. It may be damaged.";
         case 4:
-            return L"The AI model could not be loaded. Remove the pack with "
-                   L"Shift+I and install it again.";
+            return L"The helper could not load its model. Check the helper's "
+                   L"setup instructions.";
         case 5:
             return L"There is not enough free memory. Close some programs and "
                    L"try again.";
@@ -12241,21 +12074,6 @@ void AiShowRunResult() {
     AiLink();
 }
 
-void AiShowCheckResult() {
-    if (g_aiState == AiState::NotInstalled) {
-        AiShowSetup();
-    } else if (g_aiState == AiState::Bad) {
-        AiBox(L"The AI pack has a problem:\n\n" + g_aiProblem +
-                  L"\nDownload AI-Cutout-Pack.zip again and unzip it into:\n" +
-                  AiFolder(L"AI") +
-                  L"\n\nRemove any unexpected program files from that folder.",
-              MB_OKCANCEL | MB_ICONWARNING);
-    } else {
-        AiMake();  // releases the picker itself
-        return;
-    }
-    AiFinish();
-}
 
 // Deletes the named files in the folder. Returns how many could not be deleted.
 int AiDelete(const std::wstring& folder,
@@ -12270,60 +12088,24 @@ int AiDelete(const std::wstring& folder,
 }
 
 void AiRemoveDialogs() {
-    const std::wstring aiFolder = AiFolder(L"AI");
     const std::wstring cutFolder = AiFolder(L"Cutouts");
-    if (aiFolder.empty() || cutFolder.empty()) {
+    if (cutFolder.empty()) {
         return;
     }
-
-    std::vector<std::wstring> pack;
-    ULONGLONG bytes = 0;
-    for (const AiFile& f : kAiFiles) {
-        ULONGLONG size = 0;
-        if (AiFileSize(aiFolder + L"\\" + f.name, &size)) {
-            pack.push_back(f.name);
-            bytes += size;
-        }
-    }
-    for (const std::wstring& name : AiListFiles(aiFolder, L".part")) {
-        ULONGLONG size = 0;
-        if (AiFileSize(aiFolder + L"\\" + name, &size)) {
-            pack.push_back(name);
-            bytes += size;
-        }
-    }
     const std::vector<std::wstring> cutouts = AiListFiles(cutFolder, L".png");
-
-    if (pack.empty() && cutouts.empty()) {
-        AiBox(L"There is nothing to remove.\n\n" + aiFolder + L"\n" +
-                  cutFolder,
+    if (cutouts.empty()) {
+        AiBox(L"There are no AI cutouts to remove.\n\n" + cutFolder,
               MB_OKCANCEL | MB_ICONINFORMATION);
         return;
     }
-
-    int failed = 0;
-    if (!pack.empty()) {
-        const ULONGLONG mb = (bytes + (1 << 20) - 1) >> 20;
-        const int answer =
-            AiBox(L"Delete the AI pack (" + std::to_wstring(mb) +
-                      L" MB)?\n\n" + aiFolder,
-                  MB_YESNOCANCEL | MB_ICONQUESTION | MB_DEFBUTTON2);
-        if (answer == IDCANCEL) {
-            return;
-        }
-        if (answer == IDYES && !g_unloading) {
-            failed += AiDelete(aiFolder, pack);
-        }
+    const int answer =
+        AiBox(L"Delete AI cutouts (" + std::to_wstring(cutouts.size()) +
+                  L" pictures)?\n\n" + cutFolder,
+              MB_YESNOCANCEL | MB_ICONQUESTION | MB_DEFBUTTON2);
+    if (answer != IDYES || g_unloading) {
+        return;
     }
-    if (!cutouts.empty()) {
-        const int answer =
-            AiBox(L"Delete AI cutouts (" + std::to_wstring(cutouts.size()) +
-                      L" pictures)?\n\n" + cutFolder,
-                  MB_YESNOCANCEL | MB_ICONQUESTION | MB_DEFBUTTON2);
-        if (answer == IDYES && !g_unloading) {
-            failed += AiDelete(cutFolder, cutouts);
-        }
-    }
+    const int failed = AiDelete(cutFolder, cutouts);
     if (failed) {
         AiBox(std::to_wstring(failed) +
                   L" file(s) could not be deleted. Close anything using them "
@@ -12353,13 +12135,28 @@ void AiOnKey(bool remove) {
         AiRemove();
         return;
     }
+    g_aiBusy = true;
+    std::wstring entered;
+    g_aiHelper = AiHelperPath(&entered);
+    if (g_aiHelper.empty()) {
+        AiBox(entered.empty()
+                  ? std::wstring(
+                        L"AI cutout is optional. To use it, set the helper path "
+                        L"in the mod's settings. See the mod's readme.")
+                  : L"The AI cutout helper path is not valid:\n\n" + entered +
+                        L"\n\nIt must be the full path of an existing .exe "
+                        L"file.",
+              MB_OKCANCEL | MB_ICONINFORMATION);
+        AiFinish();
+        return;
+    }
     if (g_aiSelected.empty() || !AiIsStill(g_aiSelected)) {
         AiBox(g_aiRefusal, MB_OKCANCEL | MB_ICONINFORMATION);
-        AiDialogDone();
+        AiFinish();
         return;
     }
     g_aiPicture = g_aiSelected;
-    AiStartCheck();
+    AiMake();  // releases the picker itself
 }
 // A .png directly inside the Cutouts folder.
 bool AiIsOwnCutout(const std::wstring& path) {
@@ -12372,7 +12169,7 @@ bool AiIsOwnCutout(const std::wstring& path) {
            path.find(L'\\', prefix.size()) == std::wstring::npos &&
            _wcsicmp(PathFindExtensionW(path.c_str()), L".png") == 0;
 }
-// Only generated filenames in the helper directory encode source metadata.
+// Only generated filenames in the Cutouts folder encode source metadata.
 // Leave manual assignments alone, including PNGs with ordinary names there.
 bool AiStaleCutout(const std::wstring& picture, const std::wstring& path) {
     PCWSTR leaf = PathFindFileNameW(path.c_str());
@@ -16351,7 +16148,7 @@ void CarDrawHex(float opacity) {
                      L"drag scroll     Enter / click set     T transition: ") +
         kTransitionNames[CarTransition()] +
         (UsesSubject(CarTransition())
-             ? L"     U subject     Del forget     I AI cutout     Shift+I remove AI"
+             ? L"     U subject     Del forget     I AI cutout     Shift+I remove cutouts"
              : L"") +
         L"     W mode: " + CarModeName() +
         L"     H next full-screen style     S normal styles     F folder     Tab folders     "
@@ -21922,7 +21719,9 @@ LRESULT CALLBACK CarouselProc(HWND hwnd,
                             C.wh && di < (int)C.whItems.size()
                                 ? WhLocalPath(C.whItems[di])
                                 : C.paths[di];
-                        const std::wstring subject = InkSubjectFor(picture);
+                        // The stored path, so a stale cutout is deleted too.
+                        const std::wstring subject = GetStoredString(
+                            InkSubjectKey(picture).c_str());
                         if (AiIsOwnCutout(subject)) {
                             DeleteFileW(subject.c_str());
                         }
@@ -23065,9 +22864,6 @@ LRESULT CALLBACK MessageProc(HWND hwnd,
             return 0;
         case WM_APP_AIDONE:
             AiShowRunResult();
-            return 0;
-        case WM_APP_AICHECKED:
-            AiShowCheckResult();
             return 0;
         case WM_APP_CLOSEDIALOG:
             if (g_openDialog) {
