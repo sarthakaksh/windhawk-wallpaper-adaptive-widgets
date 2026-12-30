@@ -12,7 +12,7 @@ permissions:
   contents: write
 
 env:
-  TAG: ai-pack-v1
+  TAG: ai-pack-v2
   ORT_NAME: onnxruntime-win-x64-1.32.0
   ORT_SHA256: aaa1d04fcf86bd31e84b90bc0cbde80e632bd0720dcc5d8ba05c4fe45c09d127
   MODEL_SHA256: a97176abb6fe55525b11113bf5bead5a9b5866b2c0d4ac058186cabb86cadfff
@@ -111,30 +111,40 @@ jobs:
           AI CUTOUT PACK for Fast Wallpaper Switcher
           ==========================================
 
+          This helper is optional and is not part of the mod.
+          Run it only if you trust it. You use it at your own risk.
+
           HOW TO INSTALL
 
           1. Find AI-Cutout-Pack.zip. It is usually in your Downloads folder.
           2. Right-click it. Click "Extract All". Click "Extract".
-          3. A new folder opens. Press Ctrl+A to select everything in it.
-          4. Press Ctrl+C to copy.
-          5. Hold the Windows key and press R. A small box opens.
-          6. Type this in the box and press Enter:
-                 %LOCALAPPDATA%
-          7. Open the folder FastWallpaperSwitcher.
-             If it is not there, make a new folder with exactly that name, then open it.
-          8. Open the folder AI.
-             If it is not there, make a new folder with exactly that name, then open it.
-          9. Press Ctrl+V to paste.
-          10. Done. Open the wallpaper picker, choose a picture, press I.
+          3. You can move the new folder anywhere. Keep all its files together.
+          4. Right-click cutout-helper.exe and click "Copy as path".
+             On Windows 10, hold Shift while you right-click.
+          5. Open Windhawk. Open Fast Wallpaper Switcher. Click "Settings".
+          6. Click the box "AI cutout helper (path to .exe)" and press Ctrl+V.
+          7. Click "Save settings".
+          8. Open the wallpaper picker, choose a picture, press I.
 
           IMPORTANT
-          - Put the files straight inside AI, not in another folder inside it.
-          - Do not add, rename or change any file in AI. The mod will refuse to run.
-          - You need a 64-bit Windows 10 or 11 PC with at least 5 GB of free memory.
+          - You need 64-bit Windows 10 or 11, 8 GB of RAM or more,
+            and about 5 GB of free memory.
           - Everything runs on your PC. Your pictures are not sent anywhere.
 
           HOW TO REMOVE
-          Delete the AI folder.
+          Delete this folder by hand. Then empty the box in the mod settings
+          and save. To delete the cutouts, press Shift+I in the picker.
+
+          COMMAND LINE
+          cutout-helper.exe --in <picture> --out <png>
+          cutout-helper.exe --model <onnx> --in <picture> --out <png>
+
+          Without --model, the helper loads birefnet-lite.onnx from the folder
+          that contains cutout-helper.exe. Put quotes around paths with spaces.
+
+          Exit codes: 0 ok, 2 bad arguments, 3 cannot read picture,
+          4 model failed to load, 5 not enough memory, 6 processing failed,
+          7 cannot save, 8 no subject.
           '@ | Set-Content dist\README.txt -Encoding ascii
 
       - name: Test that the helper and model work
@@ -156,6 +166,12 @@ jobs:
           Write-Host "Helper exit code: $code"
           # 8 (no subject) also proves that the model loaded and ran.
           if ($code -ne 0 -and $code -ne 8) { throw "Helper test failed with exit code $code" }
+
+          # The current directory is not dist, so this checks the exe-folder lookup.
+          & .\dist\cutout-helper.exe --in $in --out $out
+          $code = $LASTEXITCODE
+          Write-Host "Helper exit code without --model: $code"
+          if ($code -ne 0 -and $code -ne 8) { throw "Default model test failed with exit code $code" }
           $global:LASTEXITCODE = 0
 
       - name: Zip and list hashes
@@ -182,5 +198,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create $env:TAG AI-Cutout-Pack.zip --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title "AI Cutout Pack v1" --notes-file notes.md --latest=false
+          gh release create $env:TAG AI-Cutout-Pack.zip --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title "AI Cutout Pack v2" --notes-file notes.md --latest=false
           if ($LASTEXITCODE) { throw "Release failed" }

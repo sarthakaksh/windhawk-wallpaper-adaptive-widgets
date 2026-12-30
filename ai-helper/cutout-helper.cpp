@@ -1,5 +1,6 @@
 // cutout-helper.exe - 64-bit console helper: picture in, BiRefNet-lite cutout PNG out.
-// Usage: cutout-helper.exe --model <onnx> --in <picture> --out <png>
+// Usage: cutout-helper.exe [--model <onnx>] --in <picture> --out <png>
+// Without --model, birefnet-lite.onnx is loaded from the folder of the exe.
 
 #ifndef NOMINMAX
 #define NOMINMAX
@@ -364,6 +365,26 @@ static int Run(const wchar_t* model, const wchar_t* inPath, const wchar_t* outPa
     return EXIT_OK;
 }
 
+// birefnet-lite.onnx next to the exe (not in the current directory).
+// Returns an empty string if the exe path cannot be read.
+static std::wstring DefaultModelPath() {
+    std::wstring path(MAX_PATH, L'\0');
+    for (;;) {
+        const DWORD n = GetModuleFileNameW(nullptr, path.data(), (DWORD)path.size());
+        if (!n) return {};
+        if (n < path.size()) {
+            path.resize(n);
+            break;
+        }
+        if (path.size() >= 32768) return {};
+        path.resize(path.size() * 2);
+    }
+    const size_t slash = path.find_last_of(L'\\');
+    if (slash == std::wstring::npos) return {};
+    path.resize(slash + 1);
+    return path + L"birefnet-lite.onnx";
+}
+
 int wmain(int argc, wchar_t** argv) {
     // Never stop on a system error dialog: the caller is waiting for us.
     SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX | SEM_NOOPENFILEERRORBOX);
@@ -373,18 +394,27 @@ int wmain(int argc, wchar_t** argv) {
     const wchar_t* inPath = nullptr;
     const wchar_t* outPath = nullptr;
 
-    if (argc != 7) return Fail(EXIT_ARGS, "usage: --model <onnx> --in <picture> --out <png>");
+    if (argc != 5 && argc != 7) {
+        return Fail(EXIT_ARGS, "usage: [--model <onnx>] --in <picture> --out <png>");
+    }
     for (int i = 1; i < argc; i += 2) {
         if (!wcscmp(argv[i], L"--model")) model = argv[i + 1];
         else if (!wcscmp(argv[i], L"--in")) inPath = argv[i + 1];
         else if (!wcscmp(argv[i], L"--out")) outPath = argv[i + 1];
         else return Fail(EXIT_ARGS, "unknown option");
     }
-    if (!model || !inPath || !outPath || !*model || !*inPath || !*outPath) {
+    if ((argc == 7 && !model) || (model && !*model) || !inPath || !outPath ||
+        !*inPath || !*outPath) {
         return Fail(EXIT_ARGS, "missing option");
     }
 
     try {
+        std::wstring defaultModel;
+        if (!model) {
+            defaultModel = DefaultModelPath();
+            if (defaultModel.empty()) return Fail(EXIT_MODEL, "cannot locate the model");
+            model = defaultModel.c_str();
+        }
         return Run(model, inPath, outPath);
     } catch (const std::bad_alloc&) {
         return Fail(EXIT_MEMORY, "out of memory");
