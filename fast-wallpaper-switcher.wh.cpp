@@ -598,6 +598,9 @@ Screenshots, sample wallpapers, subject cutouts and companion mods are all there
 - folder: ""
   $name: Wallpaper folder
   $description: Full path of the folder with your pictures. Leave empty to choose it from the picker (the first time it asks, or press F in it).
+- searchSubfolders: false
+  $name: Search subfolders
+  $description: Also search for wallpapers in all subfolders.
 - transition: circle
   $name: Transition
   $options:
@@ -1247,6 +1250,7 @@ struct WhConfig {
 
 struct Config {
     std::wstring folder;
+    bool searchSubfolders = false;
     int transition = 1;  // Circle
     int weTransition = 12;  // Wallpaper Engine mode's own transition (12 = None)
     int pickerStyle = 0;  // 0 strip, 1 fan
@@ -1593,6 +1597,7 @@ void LoadConfig() {
     if (g_cfg.folder.empty()) {
         g_cfg.folder = GetSettingString(L"folder");
     }
+    g_cfg.searchSubfolders = Wh_GetIntSetting(L"searchSubfolders") != 0;
     const int stored = UserGetInt(L"pickedTransition", -1);
     if (stored >= 0 && stored < (int)Transition::Count) {
         g_cfg.transition = stored;
@@ -1957,13 +1962,13 @@ std::vector<std::wstring> ListWallpapersAll(const std::wstring& folder) {
     const bool known =
         !folder.empty() &&
         GetFileAttributesEx(folder.c_str(), GetFileExInfoStandard, &attr);
-    if (known && g_listValid &&
+    if (!g_cfg.searchSubfolders && known && g_listValid &&
         _wcsicmp(g_listFolder.c_str(), folder.c_str()) == 0 &&
         CompareFileTime(&g_listStamp, &attr.ftLastWriteTime) == 0) {
         return g_listCache;
     }
     std::vector<std::wstring> paths = ListWallpapersUncached(folder);
-    g_listValid = known;
+    g_listValid = known && !g_cfg.searchSubfolders;
     if (known) {
         g_listFolder = folder;
         g_listStamp = attr.ftLastWriteTime;
@@ -1994,49 +1999,64 @@ std::vector<std::wstring> ListWallpapersUncached(const std::wstring& folder) {
     if (folder.empty()) {
         return paths;
     }
-    const std::wstring base =
-        folder.back() == L'\\' ? folder : folder + L"\\";
-    WIN32_FIND_DATA data;
-    HANDLE find = FindFirstFileEx((base + L"*").c_str(), FindExInfoBasic,
-                                  &data, FindExSearchNameMatch, nullptr,
-                                  FIND_FIRST_EX_LARGE_FETCH);
-    if (find == INVALID_HANDLE_VALUE) {
-        return paths;
-    }
-    do {
-        if (data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
-            continue;
+
+    auto scan = [&](auto&& self, const std::wstring& dir) -> void {
+        if (infos.size() >= kWallpaperMax) {
+            return;
         }
-        PCWSTR extension = PathFindExtension(data.cFileName);
-        bool match = false;
-        for (PCWSTR type : kWallpaperTypes) {
-            if (_wcsicmp(extension, type) == 0) {
-                match = true;
-                break;
+
+        const std::wstring base =
+            dir.back() == L'\\' ? dir : dir + L"\\";
+        WIN32_FIND_DATA data;
+        HANDLE find = FindFirstFileEx((base + L"*").c_str(), FindExInfoBasic,
+        &data, FindExSearchNameMatch, nullptr, FIND_FIRST_EX_LARGE_FETCH);
+        if (find == INVALID_HANDLE_VALUE) {
+            return;
+        }
+
+        do {
+            if (data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
+                if (g_cfg.searchSubfolders && data.cFileName[0] != L'.' &&
+                    !(data.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT)) {
+                    self(self, base + data.cFileName);
+                }
+                continue;
             }
-        }
-        // Videos only when the feature is on. A folder without videos is
-        // listed exactly as before.
-        if (!match && g_vwEnabled) {
-            for (PCWSTR type : kVideoTypes) {
+
+            PCWSTR extension = PathFindExtension(data.cFileName);
+            bool match = false;
+            for (PCWSTR type : kWallpaperTypes) {
                 if (_wcsicmp(extension, type) == 0) {
                     match = true;
                     break;
                 }
             }
-        }
-        if (match) {
-            WpSortInfo info;
-            info.path = base + data.cFileName;
-            info.ext = extension ? extension : L"";
-            info.modified = data.ftLastWriteTime;
-            info.created = data.ftCreationTime;
-            info.size = ((unsigned long long)data.nFileSizeHigh << 32) |
-                        data.nFileSizeLow;
-            infos.push_back(std::move(info));
-        }
-    } while (infos.size() < kWallpaperMax && FindNextFile(find, &data));
-    FindClose(find);
+            // Videos only when the feature is on. A folder without videos is
+            // listed exactly as before.
+            if (!match && g_vwEnabled) {
+                for (PCWSTR type : kVideoTypes) {
+                    if (_wcsicmp(extension, type) == 0) {
+                        match = true;
+                        break;
+                    }
+                }
+            }
+            if (match) {
+                WpSortInfo info;
+                info.path = base + data.cFileName;
+                info.ext = extension ? extension : L"";
+                info.modified = data.ftLastWriteTime;
+                info.created = data.ftCreationTime;
+                info.size = ((unsigned long long)data.nFileSizeHigh << 32) |
+                            data.nFileSizeLow;
+                infos.push_back(std::move(info));
+            }
+        } while (infos.size() < kWallpaperMax && FindNextFile(find, &data));
+
+        FindClose(find);
+    };
+
+    scan(scan, folder);
 
     if (g_cfg.sortBy == 5) {
         static std::mt19937 shuffleRng{std::random_device{}()};
